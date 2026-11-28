@@ -127,7 +127,7 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['azan', 'registrations', 'subscribers', 'promo'].includes(r) ? r : 'azan';
+    return ['azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'azan';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -215,6 +215,7 @@
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
       nav('subscribers', 'Subscribers', I.people, null),
       nav('promo', 'Send promotion', I.megaphone, null),
+      nav('deletions', 'Account deletions', I.x, S.deletions ? S.deletions.filter((x) => x.status === 'pending').length : null),
       h('div', { class: 'who' },
         h('span', null, 'Signed in as ' + S.session.username),
         h('button', { type: 'button', onclick: () => signOut() }, 'Sign out')),
@@ -225,6 +226,7 @@
     else if (r === 'registrations') body = registrationsView(d);
     else if (r === 'subscribers') body = subscribersView(d);
     else if (r === 'promo') body = promoView(d);
+    else if (r === 'deletions') body = deletionsView();
     else body = azanView(d);
     return h('div', { class: 'shell' }, side, h('main', null, body));
   }
@@ -660,6 +662,47 @@
       h('span', { class: 'lbl' }, 'PREVIEW'),
       h('div', { class: 'pv' }, h('span', { class: 'pv-app' }, 'Salah-e-Waqt · now'), pvTitle, pvBody, pvImg));
     return [head, h('div', { class: 'promo' }, form, preview), offersList()];
+  }
+
+  // ---- Account deletions (requested by Moazzams from the app)
+
+  function deletionsView() {
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'Account deletions'),
+        h('p', { class: 'lead' }, 'Moazzams who asked to delete their masjid account in the app. Do it within 7 days, then confirm on WhatsApp.')));
+    if (!S.deletions) {
+      if (!S.deletionsLoading) {
+        S.deletionsLoading = true;
+        api('listDeletions').then((out) => { S.deletions = out.items; }).catch((e) => { S.deletions = []; toast(e.message); })
+          .finally(() => { S.deletionsLoading = false; render(); });
+      }
+      return [head, h('div', { class: 'loading' }, 'Loading…')];
+    }
+    async function complete(x, removeMasjid) {
+      const what = removeMasjid
+        ? 'Delete the login "' + x.username + '" AND remove the masjid "' + (x.mosqueName || x.mosqueId) + '" from the app?\n\nIts followers will stop getting its Azan and alerts.'
+        : 'Delete the login "' + x.username + '"? The masjid stays in the app.';
+      if (!confirm(what + '\n\nThis cannot be undone.')) return;
+      try {
+        await api('completeDeletion', { username: x.username, removeMasjid });
+        x.status = 'done';
+        toast('Deleted.');
+      } catch (e) { toast(e.message); }
+      render();
+    }
+    const list = S.deletions.length ? S.deletions.map((x) => h('section', { class: 'card' },
+      h('div', { class: 'row' },
+        h('span', { class: 'grow' },
+          h('span', { class: 'title' }, x.mosqueName || 'No masjid found'),
+          h('span', { class: 'meta' }, 'Login ' + x.username + (x.mosqueId ? ' · ' + x.mosqueId : '') + ' · asked ' + when(x.requestedAt))),
+        h('span', { class: 'meta' }, x.status === 'done' ? 'Done ' + when(x.doneAt) : 'Pending')),
+      x.reason ? h('p', { class: 'meta', style: 'margin:0' }, 'Reason: ' + x.reason) : null,
+      x.status === 'done' ? null : h('div', { class: 'actions' },
+        x.phone ? h('a', { class: 'btn btn-line', href: 'https://wa.me/' + String(x.phone).replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp') : null,
+        h('button', { class: 'btn btn-line', type: 'button', onclick: () => complete(x, false) }, 'Delete login only'),
+        x.mosqueId ? h('button', { class: 'btn btn-gold', type: 'button', onclick: () => complete(x, true) }, 'Delete login and masjid') : null)))
+      : h('div', { class: 'empty' }, 'No deletion requests.');
+    return [head, list];
   }
 
   // Active offers in the app's Local offers, each with Remove.
