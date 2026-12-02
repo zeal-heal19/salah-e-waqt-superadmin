@@ -21,6 +21,8 @@
     results: {}, // registration id -> {kind, username, phone, message}
     selected: null, // masjid id highlighted on the subscribers page
     promo: newPromo(),
+    dashFilter: 'attention', // masjid dashboard filter
+    openMasjid: null, // masjid id whose details panel is open
   };
   function newPromo() {
     return { title: '', body: '', link: PLAY_STORE, location: '', whatsapp: '', main: '', sponsored: false, days: 7,
@@ -77,6 +79,12 @@
     image: '<rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path>',
     send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"></path>',
     pin: '<path d="M12 22s-8-6.4-8-12a8 8 0 0 1 16 0c0 5.6-8 12-8 12z"></path><circle cx="12" cy="10" r="3"></circle>',
+    grid: '<rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path>',
+    chev: '<path d="M9 6l6 6-6 6"></path>',
+    close: '<path d="M6 6l12 12M18 6L6 18"></path>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path>',
+    search: '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>',
   };
 
   function when(ms) {
@@ -127,7 +135,7 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'azan';
+    return ['dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'dashboard';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -209,8 +217,12 @@
     const nav = (id, label, ic, count) => h('a', { class: 'nav', href: '#/' + id, 'aria-current': r === id ? 'page' : null },
       icon(ic), h('span', { class: 't' }, label),
       count === null || count === undefined ? null : h('span', { class: 'count' + (count > 0 ? ' hot' : '') }, count));
+    const navWarn = (id, label, ic, count) => h('a', { class: 'nav', href: '#/' + id, 'aria-current': r === id ? 'page' : null },
+      icon(ic), h('span', { class: 't' }, label),
+      count === null || count === undefined ? null : h('span', { class: 'count' + (count > 0 ? ' warn' : '') }, count));
     const side = h('nav', { class: 'side', 'aria-label': 'Admin sections' },
       h('div', { class: 'brand' }, h('span', { class: 'i' }, icon(I.shield)), 'Salah-e-Waqt Admin'),
+      navWarn('dashboard', 'Masjid dashboard', I.grid, d ? d.masjids.map(health).filter((x) => x.kind !== 'green').length : null),
       nav('azan', 'Azan approvals', I.music, d ? d.azans.length : null),
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
       nav('subscribers', 'Subscribers', I.people, null),
@@ -227,12 +239,164 @@
     else if (r === 'subscribers') body = subscribersView(d);
     else if (r === 'promo') body = promoView(d);
     else if (r === 'deletions') body = deletionsView();
-    else body = azanView(d);
-    return h('div', { class: 'shell' }, side, h('main', null, body));
+    else if (r === 'azan') body = azanView(d);
+    else body = dashboardView(d);
+    const open = r === 'dashboard' && d && S.openMasjid ? d.masjids.find((m) => m.id === S.openMasjid) : null;
+    return h('div', { class: 'shell' }, side, h('main', null, body), open ? masjidPanel(open) : null);
   }
 
   function refreshBtn() {
     return h('button', { class: 'btn btn-line', type: 'button', onclick: () => load(true) }, icon(I.refresh), 'Refresh');
+  }
+
+  // ---- Masjid dashboard
+
+  const DAY = 86400000;
+  // How fresh a masjid's timings are. Last update = last change of Azan/Jamat
+  // (recorded since Dec 2026) or, if later, the last time the Moazzam saved.
+  // Saved only at approval time = never updated since registration.
+  function health(m) {
+    const last = Math.max(m.changedAt || 0, m.savedAt || 0) || null;
+    const onlyAtApproval = m.registeredAt && !m.changedAt && m.savedAt && Math.abs(m.savedAt - m.registeredAt) < 15 * 60 * 1000;
+    if (!last || onlyAtApproval) return { kind: 'never', days: null, last: null };
+    const days = Math.max(0, Math.floor((Date.now() - last) / DAY));
+    return { kind: days > 30 ? 'red' : days > 14 ? 'amber' : 'green', days, last };
+  }
+  const KIND_TEXT = { green: 'Up to date', amber: 'Check soon', red: 'Not updating', never: 'Never updated' };
+  function agoText(hl) {
+    if (hl.kind === 'never') return 'Never';
+    return hl.days === 0 ? 'Today' : hl.days === 1 ? 'Yesterday' : hl.days + ' days ago';
+  }
+  function dateText(ms) {
+    return ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  }
+  function phoneText(p) {
+    const d = String(p || '').replace(/\D/g, '').slice(-10);
+    return d.length === 10 ? '+91 ' + d.slice(0, 5) + ' ' + d.slice(5) : (p || '');
+  }
+  function telLink(p) {
+    const d = String(p || '').replace(/\D/g, '').slice(-10);
+    return d.length === 10 ? 'tel:+91' + d : null;
+  }
+  function reminderText(m, hl) {
+    const when = hl.kind === 'never' ? 'have not been updated since registration' : 'were last updated ' + agoText(hl).toLowerCase();
+    return 'Assalamu alaikum. The prayer timings of ' + m.name + ' in the Salah-e-Waqt app ' + when +
+      '. Please check them and update if anything has changed, so every follower gets the right Azan time. JazakAllah khair.\n\n' +
+      'Moazzam login: ' + m.id;
+  }
+  function openMasjid(id) {
+    S.openMasjid = id;
+    render();
+    setTimeout(() => { const b = document.getElementById('panel-close'); if (b) b.focus(); }, 0);
+  }
+  function closeMasjid() {
+    const id = S.openMasjid;
+    S.openMasjid = null;
+    render();
+    setTimeout(() => { const b = document.querySelector('[data-open="' + CSS.escape(id || '') + '"]'); if (b) b.focus(); }, 0);
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.openMasjid) closeMasjid(); });
+
+  function dashboardView(d) {
+    const all = d.masjids.map((m) => ({ m, hl: health(m) }))
+      .sort((a, b) => (b.hl.days === null ? 1e9 : b.hl.days) - (a.hl.days === null ? 1e9 : a.hl.days) || b.m.total - a.m.total);
+    const n = (k) => all.filter((x) => x.hl.kind === k).length;
+    const counts = { all: all.length, attention: all.length - n('green'), green: n('green'), never: n('never') };
+    const f = S.dashFilter;
+    const setF = (k) => () => { S.dashFilter = k; render(); };
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'Masjid dashboard'),
+        h('p', { class: 'lead' }, 'Which masjids keep their timings up to date, and how to reach them. Click a masjid for all its details.')),
+      refreshBtn());
+    const card = (label, value, sub, color, key) => h('button', {
+      type: 'button', class: 'dstat' + (f === key ? ' on' : ''), style: '--c:' + color, onclick: setF(key),
+    }, h('span', { class: 'l' }, h('i'), label), h('strong', null, value), h('small', null, sub));
+    const stats = h('div', { class: 'dstats' },
+      card('All masjids', counts.all, 'registered in the app', 'var(--gold-text)', 'all'),
+      card('Up to date', counts.green, 'updated in the last 14 days', 'var(--green)', 'green'),
+      card('Check soon', n('amber'), 'no update for 15 to 30 days', 'var(--amber)', 'attention'),
+      card('Not updating', n('red') + n('never'), 'over 30 days, or never', 'var(--red)', 'attention'));
+    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filter masjids' },
+      [['attention', 'Needs attention'], ['all', 'All'], ['green', 'Up to date'], ['never', 'Never updated']].map(([k, label]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': f === k ? 'true' : 'false', onclick: setF(k) }, label + ' · ' + counts[k])));
+    const search = h('input', {
+      id: 'dash-search', type: 'search', placeholder: 'Search masjid, area, ID or phone', 'aria-label': 'Search masjids',
+      oninput: (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#dash-rows tr').forEach((tr) => { tr.hidden = !!q && !tr.dataset.s.includes(q); });
+      },
+    });
+    const tools = h('div', { class: 'dtools' }, tabs, h('label', { class: 'dsearch' }, icon(I.search), search));
+    const shown = all.filter(({ hl }) => f === 'all' || (f === 'attention' && hl.kind !== 'green') || (f === 'green' && hl.kind === 'green') || (f === 'never' && hl.kind === 'never'));
+    const rows = shown.map(({ m, hl }) => {
+      const tel = telLink(m.phone);
+      return h('tr', { class: 'k-' + hl.kind, 'data-s': [m.name, m.area, m.id, m.phone, m.pincode].join(' ').toLowerCase() },
+        h('td', null, h('button', { type: 'button', class: 'mname', 'data-open': m.id, onclick: () => openMasjid(m.id) }, m.name),
+          h('small', null, [m.area, m.id].filter(Boolean).join(' · '))),
+        h('td', null, h('span', { class: 'chip k-' + hl.kind }, h('i'), agoText(hl)), h('small', null, KIND_TEXT[hl.kind])),
+        h('td', { class: 'n' }, m.total.toLocaleString('en-IN'), h('small', null, m.active.toLocaleString('en-IN') + ' active')),
+        h('td', null, m.phone ? phoneText(m.phone) : h('span', { class: 'meta' }, 'No number saved'),
+          m.phone ? h('small', null, m.phoneVerified ? 'Verified at registration' : 'From registration') : null),
+        h('td', null, h('div', { class: 'reach' },
+          tel ? h('a', { class: 'ibtn', href: tel, 'aria-label': 'Call ' + m.name }, icon(I.phone)) : null,
+          m.phone ? h('a', { class: 'ibtn wa', href: waLink(m.phone, ''), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp ' + m.name }, icon(I.wa)) : null,
+          h('button', { type: 'button', class: 'ibtn gold', onclick: () => openMasjid(m.id), 'aria-label': 'Details of ' + m.name }, icon(I.chev)))));
+    });
+    const table = shown.length ? h('div', { class: 'tablebox', style: 'flex:none' }, h('table', { class: 'dtable' },
+      h('thead', null, h('tr', null,
+        h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col' }, 'Timings last updated'), h('th', { scope: 'col', class: 'n' }, 'Followers'),
+        h('th', { scope: 'col' }, 'Contact from registration'), h('th', { scope: 'col', class: 'n' }, 'Reach out'))),
+      h('tbody', { id: 'dash-rows' }, rows)))
+      : h('div', { class: 'empty' }, f === 'attention' ? 'Every masjid updated its timings in the last 14 days.' : 'No masjids here.');
+    const legend = h('p', { class: 'meta' }, 'Green: updated in the last 14 days · Amber: 15 to 30 days · Red: more than 30 days, or never updated since registration.');
+    return [head, stats, tools, table, legend];
+  }
+
+  function masjidPanel(m) {
+    const hl = health(m);
+    const tel = telLink(m.phone);
+    const statusLong = hl.kind === 'never' ? 'Timings never updated since registration'
+      : hl.kind === 'green' ? 'Timings up to date' : 'Timings not updated for ' + hl.days + ' days';
+    const lastLine = hl.kind === 'never'
+      ? (m.registeredAt ? 'Registered ' + dateText(m.registeredAt) + '. Followers still see the starting timings.' : 'No timing update has been recorded for this masjid.')
+      : 'Last updated ' + dateText(hl.last) + '.';
+    const azan = { approved: 'Custom Azan (approved)', pending: 'Custom Azan waiting for approval', rejected: 'Custom Azan rejected' }[m.customAzan] || 'Default Azan';
+    const facts = [
+      ['Followers', m.total.toLocaleString('en-IN')],
+      ['Opened app this week', m.active.toLocaleString('en-IN')],
+      ['Registered on', m.registeredAt ? dateText(m.registeredAt) : 'Before online registration'],
+      ['Moazzam login', m.id],
+      ['Azan sound', azan],
+      ['Ramadan timetable', m.ramadanSet ? 'Uploaded' : 'Not uploaded'],
+    ];
+    const history = m.history.length
+      ? m.history.map((x) => h('li', null, h('span', null, when(x.at)),
+        'Changed ' + (x.changed.length ? x.changed.map((p) => p.charAt(0) + p.slice(1).toLowerCase()).join(', ') : 'timings')))
+      : [h('li', { class: 'meta' }, 'History is recorded from 2 December 2026. ' + (m.savedAt ? 'Last save before that: ' + when(m.savedAt) + '.' : ''))];
+    const panel = h('aside', { class: 'mpanel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Details of ' + m.name },
+      h('div', { class: 'mp-head' },
+        h('div', null, h('h2', null, m.name), h('p', { class: 'meta' }, [m.area, m.pincode, m.id].filter(Boolean).join(' · '))),
+        h('button', { type: 'button', id: 'panel-close', class: 'ibtn', onclick: closeMasjid, 'aria-label': 'Close details' }, icon(I.close))),
+      h('div', { class: 'mp-status k-' + hl.kind }, h('i'), h('div', null, h('strong', null, statusLong), h('span', null, lastLine))),
+      h('section', { class: 'mp-card' },
+        h('span', { class: 'lbl' }, 'Contact given at registration'),
+        m.phone
+          ? [h('strong', { class: 'mp-phone' }, phoneText(m.phone)),
+            h('span', { class: 'meta' }, m.phoneVerified ? 'Number verified by OTP at registration' : 'Number from registration'),
+            h('div', { class: 'mp-two' },
+              tel ? h('a', { class: 'btn btn-line', href: tel }, icon(I.phone), 'Call') : null,
+              h('a', { class: 'btn btn-wa', href: waLink(m.phone, ''), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp')),
+            hl.kind !== 'green' ? h('a', { class: 'btn btn-gold mp-remind', href: waLink(m.phone, reminderText(m, hl)), target: '_blank', rel: 'noopener' },
+              icon(I.bell), 'Send timing reminder on WhatsApp') : null]
+          : h('p', { class: 'meta' }, 'No phone number was saved for this masjid. It was added before registration asked for one.')),
+      h('section', { class: 'mp-sec' },
+        h('span', { class: 'lbl' }, 'Current timings in the app'),
+        h('div', { class: 'tt head' }, h('span', null, 'Prayer'), h('span', null, 'Azan'), h('span', null, 'Jamat')),
+        m.timings.map((t) => h('div', { class: 'tt' }, h('b', null, t.p), h('span', null, t.azan || '–'), h('span', null, t.jamat || '–')))),
+      h('dl', { class: 'facts' }, facts.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
+      m.lat && m.lng ? h('a', { class: 'btn btn-line', href: 'https://www.google.com/maps?q=' + m.lat + ',' + m.lng, target: '_blank', rel: 'noopener' }, icon(I.pin), 'Open location on Google Maps') : null,
+      h('section', { class: 'mp-sec' }, h('span', { class: 'lbl' }, 'Timing update history'), h('ul', { class: 'hist' }, history)));
+    return h('div', { class: 'mp-wrap' }, h('button', { type: 'button', class: 'mp-shade', onclick: closeMasjid, 'aria-label': 'Close details', tabindex: -1 }), panel);
   }
 
   // ---- Azan approvals
