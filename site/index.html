@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salah-e-Waqt · Your masjid's Azan and Jamat times</title>
+<meta name="description" content="Exact Azan and Jamat times set by your own masjid's Moazzam, with an Azan alert for every prayer. Free on Android. iPhone coming soon.">
+<meta name="theme-color" content="#212330">
+<meta property="og:title" content="Salah-e-Waqt · Your masjid's Azan, right on time">
+<meta property="og:description" content="Exact Azan and Jamat times from your own masjid, with an alert for every prayer. Free, no sign-up, 7 languages.">
+<meta property="og:image" content="https://salah-e-waqt-mobile.web.app/logo-web.png">
+<link rel="icon" href="logo-web.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@600&family=Noto+Sans+Devanagari:wght@600&family=Noto+Sans+Tamil:wght@600&family=Noto+Sans+Kannada:wght@600&family=Noto+Sans+Telugu:wght@600&family=Noto+Sans+Malayalam:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1A1C27;--navy:#212330;--navy2:#2C3047;--gold:#D4AF37;--gold-text:#F3D77A;--ink:#FFFFFF;--muted:rgba(255,255,255,.78);--pad:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gold-text)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--gold-text);outline-offset:3px;border-radius:8px}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(56px,8vw,96px) var(--pad)}
+h1,h2,h3{margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(30px,3.4vw,42px);line-height:1.12;font-weight:700}
+.lead{margin:0;font-size:17px;line-height:1.6;color:var(--muted)}
+.btn{min-height:52px;padding:0 24px;border-radius:26px;display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:none}
+.btn-gold{background:var(--gold);color:#1C1C1E}
+.btn-gold:hover{background:#E2C25A;color:#1C1C1E}
+.btn-line{border:1.5px solid rgba(243,215,122,.6);color:#fff;font-weight:500}
+.btn-line:hover{background:rgba(212,175,55,.1);color:#fff}
+
+/* header */
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--pad);padding-top:calc(14px + env(safe-area-inset-top,0px));background:rgba(33,35,48,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-size:20px;font-weight:700}
+.brand img{height:44px;width:auto}
+nav{display:flex;gap:28px;font-size:15px}
+nav a{color:rgba(255,255,255,.82);text-decoration:none}
+nav a:hover{color:var(--gold-text)}
+header .btn{min-height:44px;padding:0 20px;font-size:15px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:72px var(--pad) 0;background:var(--bg)}
+.sky{position:absolute;inset:0;opacity:0;transition:opacity 2s ease-in-out}
+.sky.on{opacity:1}
+.stars{position:absolute;inset:0;transition:opacity 2s ease-in-out}
+.stars span{position:absolute;border-radius:50%;background:#FFF6D8;animation:twinkle 3s ease-in-out infinite}
+.moon{position:absolute;top:14px;width:110px;height:110px;transition:opacity 2s ease-in-out,left 4s ease-in-out}
+.sun{position:absolute;width:0;height:0;transition:left 4s ease-in-out,top 4s ease-in-out,opacity 2s ease-in-out}
+.sun .glow{position:absolute;left:-170px;top:-170px;width:340px;height:340px;border-radius:50%;animation:glow 5s ease-in-out infinite}
+.sun svg{position:absolute;left:-75px;top:-75px;animation:spin 40s linear infinite}
+.sun .core{position:absolute;left:-38px;top:-38px;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#F6DE8A,#D4AF37 70%)}
+.hero-grid{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:48px}
+.hero-text{flex:1 1 460px;display:flex;flex-direction:column;gap:22px;animation:rise .8s ease-out both}
+.pill{align-self:flex-start;padding:6px 14px;border-radius:16px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.45);color:var(--gold-text);font-size:14px;font-weight:500}
+.hero h1{font-size:clamp(40px,5.2vw,66px);line-height:1.08;font-weight:800}
+.hero h1 span{color:var(--gold)}
+.hero .lead{font-size:clamp(16px,1.5vw,19px);max-width:560px;color:rgba(255,255,255,.85)}
+.stores{display:flex;flex-wrap:wrap;gap:12px}
+.store{min-height:56px;padding:0 20px;border-radius:14px;display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
+.store.play{background:#0E0F15;border:1.5px solid rgba(255,255,255,.25)}
+.store.play:hover{border-color:var(--gold);color:#fff}
+.store.apple{border:1.5px dashed rgba(243,215,122,.55)}
+.store.apple:hover{color:#fff}
+.store b{display:block;font-size:18px;font-weight:600;line-height:1.15}
+.store small{display:block;font-size:11px;line-height:1.15;color:rgba(255,255,255,.75)}
+.store.apple small{color:var(--gold-text)}
+.ticks{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:rgba(255,255,255,.78)}
+.ticks span{display:flex;align-items:center;gap:6px}
+
+.phone-area{flex:0 0 auto;margin:0 auto;position:relative;width:320px;height:650px}
+.rings{position:absolute;left:-60px;top:90px;width:440px;height:440px;pointer-events:none}
+.rings .core{position:absolute;inset:60px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,.28) 0%,rgba(212,175,55,0) 68%);animation:glow 4s ease-in-out infinite}
+.rings span{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(212,175,55,.45);animation:ring 4.8s cubic-bezier(.25,.6,.3,1) infinite}
+.phone{position:relative;width:320px;height:650px;padding:10px;border-radius:46px;background:#0E0F15;box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,255,255,.12);animation:float 6s ease-in-out infinite}
+.screen{position:relative;height:100%;border-radius:36px;overflow:hidden;background:linear-gradient(180deg,#2A2D3E 0%,#212330 100%);display:flex;flex-direction:column}
+.island{position:absolute;left:50%;top:9px;width:90px;height:26px;margin-left:-45px;border-radius:13px;background:#000}
+.app-head{padding:48px 16px 0;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.app-head img{height:30px;width:auto}
+.next{padding:18px 16px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.next small{font-size:12px;color:rgba(255,255,255,.7)}
+.next .name{font-size:44px;font-weight:700;line-height:1.1;color:var(--gold)}
+.next .name.pop{animation:pop .7s ease-out both}
+.next .count{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.next .jam{font-size:11px;color:rgba(255,255,255,.7)}
+.times{margin:6px 12px 0;padding:10px;border-radius:18px;border:1px solid rgba(212,175,55,.35);background:rgba(255,255,255,.04);display:flex;flex-direction:column;gap:6px}
+.trow{display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:center;height:36px;padding:0 10px;border-radius:18px;font-size:12px;border:1px solid rgba(212,175,55,.3);background:rgba(255,255,255,.04);transition:background .8s,border-color .8s,color .8s}
+.trow span:last-child{text-align:right}
+.trow b{font-weight:600}
+.trow.head{height:auto;border:0;background:none;font-size:11px;font-weight:600;color:var(--gold)}
+.trow.on{border:2px solid var(--gold);background:rgba(212,175,55,.12);color:var(--gold);animation:rowglow 2.4s ease-in-out infinite}
+.trow.on span{color:#fff}
+.trow.jumah{border:1.5px solid rgba(102,187,106,.85);background:rgba(56,142,60,.22)}
+.tabs{margin-top:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 4px 18px;border-top:1px solid rgba(255,255,255,.06);font-size:10px;text-align:center;color:rgba(255,255,255,.7)}
+.tabs span:first-child{color:var(--gold);font-weight:600}
+.skyline{position:relative;z-index:1;display:block;width:calc(100% + 2 * var(--pad));height:140px;margin:-40px calc(-1 * var(--pad)) 0}
+
+/* features */
+.head-block{display:flex;flex-direction:column;gap:10px;max-width:720px;margin-bottom:36px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.card{padding:24px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.28);display:flex;flex-direction:column;gap:12px;transition:transform .3s,border-color .3s}
+.card:hover{transform:translateY(-4px);border-color:rgba(212,175,55,.7)}
+.card .ic{width:48px;height:48px;border-radius:14px;background:rgba(212,175,55,.12);display:flex;align-items:center;justify-content:center;animation:bob 3s ease-in-out infinite}
+.card h3{font-size:19px;font-weight:600}
+.card p{margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.75)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease-out,transform .7s ease-out}
+.reveal.in{opacity:1;transform:none}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.step{display:flex;gap:16px;align-items:flex-start}
+.step .n{flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);color:var(--gold);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step h3{font-size:19px;font-weight:600;margin-bottom:6px}
+.step p{margin:0;font-size:15px;line-height:1.55;color:rgba(255,255,255,.75)}
+
+/* masjids */
+.masjids{background:radial-gradient(90% 80% at 20% 50%,var(--navy2) 0%,var(--bg) 70%)}
+.split{display:flex;flex-wrap:wrap-reverse;align-items:center;gap:56px}
+.mphone{flex:0 0 auto;margin:0 auto;width:300px;height:560px;padding:10px;border-radius:44px;background:#0E0F15;box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.12)}
+.mscreen{position:relative;height:100%;border-radius:34px;overflow:hidden;background:linear-gradient(180deg,#2A2D3E 0%,#212330 100%);padding:40px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.mscreen .cap{font-size:11px;font-weight:600;letter-spacing:1.5px;color:var(--gold)}
+.mscreen .title{font-size:17px;font-weight:600}
+.mrow{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;align-items:center;padding:6px 8px;border-radius:14px;border:1px solid rgba(212,175,55,.35);background:rgba(255,255,255,.04);font-size:12px}
+.mrow.head{border:0;background:none;padding:4px 8px 0;font-size:10px;font-weight:600;color:var(--gold)}
+.mrow.head span+span,.mrow i{text-align:center}
+.mrow b{font-weight:600}
+.mrow i{font-style:normal;padding:6px 0;border-radius:9px;border:1px solid rgba(255,255,255,.2)}
+.mrow i.edit{animation:edit 6s ease-in-out infinite}
+.save{margin-top:auto;height:44px;border-radius:22px;background:var(--gold);color:#1C1C1E;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
+.toast{position:absolute;left:14px;right:14px;bottom:66px;padding:10px 12px;border-radius:12px;background:rgba(56,142,60,.92);font-size:12px;font-weight:500;display:flex;align-items:center;gap:8px;animation:toast 6s ease-in-out infinite}
+.mtext{flex:1 1 440px;display:flex;flex-direction:column;gap:20px}
+.points{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 20px}
+.points li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.5;color:rgba(255,255,255,.86)}
+.points svg{flex:0 0 auto;margin-top:3px}
+.row-btns{display:flex;flex-wrap:wrap;gap:12px}
+
+/* languages */
+.langs{padding:40px 0;background:var(--navy);border-block:1px solid rgba(212,175,55,.2);overflow:hidden}
+.langs p{margin:0 0 18px;padding:0 var(--pad);text-align:center;font-size:15px;color:rgba(255,255,255,.75)}
+.marquee{display:flex;width:max-content;gap:56px;animation:marquee 28s linear infinite}
+.marquee span{font-size:30px;font-weight:600;white-space:nowrap}
+.marquee span:nth-child(even){color:var(--gold)}
+
+/* business */
+.biz{padding:44px;border-radius:28px;border:1.5px dashed rgba(212,175,55,.5);background:rgba(212,175,55,.05);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px}
+.biz div{flex:1 1 420px;display:flex;flex-direction:column;gap:12px}
+.btn-wa{background:#25D366;color:#0B2E17}
+.btn-wa:hover{background:#3BE07A;color:#0B2E17}
+
+/* faq */
+.faq{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+details{border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);padding:18px 20px}
+details[open]{border-color:rgba(212,175,55,.5)}
+summary{cursor:pointer;font-size:17px;font-weight:600}
+details p{margin:10px 0 0;font-size:15px;line-height:1.6;color:var(--muted)}
+
+/* download */
+.download{text-align:center;background:radial-gradient(80% 120% at 50% 100%,rgba(212,175,55,.22) 0%,rgba(212,175,55,0) 60%),var(--navy)}
+.download .wrap{max-width:760px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.download img{height:120px;width:auto;animation:float 6s ease-in-out infinite}
+.soon{min-height:56px;padding:0 24px;border-radius:28px;border:1.5px dashed rgba(243,215,122,.55);color:rgba(255,255,255,.85);display:inline-flex;align-items:center}
+
+footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));background:#14151E;border-top:1px solid rgba(255,255,255,.06)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;font-size:14px;color:rgba(255,255,255,.72)}
+.foot div{display:flex;flex-direction:column;gap:8px}
+.foot strong{color:#fff;font-weight:600}
+.foot a{text-decoration:none}
+.foot .brand{font-size:16px}
+.foot .brand img{height:34px}
+.copy{flex:1 1 100%;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes ring{0%{transform:scale(.55);opacity:0}25%{opacity:.5}100%{transform:scale(1.7);opacity:0}}
+@keyframes glow{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.85;transform:scale(1.04)}}
+@keyframes rowglow{0%,100%{box-shadow:0 0 6px rgba(212,175,55,.25)}50%{box-shadow:0 0 22px rgba(212,175,55,.6)}}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes edit{0%,40%{border-color:rgba(255,255,255,.2);color:#fff}50%,85%{border-color:#D4AF37;color:#F3D77A;box-shadow:0 0 0 4px rgba(212,175,55,.18)}100%{border-color:rgba(255,255,255,.2);color:#fff}}
+@keyframes toast{0%,45%{opacity:0;transform:translateY(8px)}55%,88%{opacity:1;transform:none}100%{opacity:0;transform:translateY(8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{opacity:0;transform:translateY(10px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+@media (max-width:900px){nav{display:none}}
+@media (max-width:600px){
+  .hero{padding-top:36px}
+  .biz{padding:24px}
+  .moon{display:none}
+  .marquee span{font-size:24px}
+  .phone-area{transform:scale(.92);transform-origin:top center;height:600px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="#top"><img src="logo-web.png" alt="">Salah-e-Waqt</a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#masjids">For masjids</a>
+    <a href="#business">For businesses</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <a class="btn btn-gold" href="#download">Get the app</a>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="sky on" style="background:radial-gradient(120% 90% at 70% 30%,#2C3047 0%,#212330 55%,#1A1C27 100%)" data-sky="4"></div>
+  <div class="sky" style="background:radial-gradient(90% 70% at 12% 100%,#8A5A5E 0%,#4A3A5E 35%,#262840 75%,#1A1C27 100%)" data-sky="0"></div>
+  <div class="sky" style="background:radial-gradient(120% 90% at 50% 0%,#4B5A86 0%,#343A5C 45%,#252839 100%)" data-sky="1"></div>
+  <div class="sky" style="background:radial-gradient(110% 90% at 80% 30%,#6A5A4E 0%,#3E3D58 45%,#232536 100%)" data-sky="2"></div>
+  <div class="sky" style="background:radial-gradient(90% 70% at 88% 100%,#A0564A 0%,#5A3A4A 35%,#2C2A40 75%,#1A1C27 100%)" data-sky="3"></div>
+  <div class="stars" id="stars" aria-hidden="true"></div>
+  <svg class="moon" id="moon" aria-hidden="true" viewBox="0 0 100 100" style="left:62%"><path d="M60 8 A42 42 0 1 0 92 70 A34 34 0 1 1 60 8Z" fill="#F0D57A"/></svg>
+  <div class="sun" id="sun" aria-hidden="true" style="left:92%;top:112%;opacity:0">
+    <span class="glow" id="sunglow"></span>
+    <svg width="150" height="150" viewBox="-75 -75 150 150"><path d="M0 -70V-56M0 56V70M-70 0H-56M56 0H70M-49.5 -49.5L-39.6 -39.6M39.6 39.6L49.5 49.5M49.5 -49.5L39.6 -39.6M-39.6 39.6L-49.5 49.5" stroke="#D4AF37" stroke-width="4" stroke-linecap="round"/></svg>
+    <span class="core"></span>
+  </div>
+
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <span class="pill" id="pill">Free on Android · iPhone coming soon</span>
+      <h1>Your masjid's Azan, <span>right on time.</span></h1>
+      <p class="lead">Exact Azan and Jamat times set by your own masjid's Moazzam, not calculated guesses. Pick your masjid once and get an alert for every prayer.</p>
+      <div class="stores">
+        <a class="store play" data-link="android" href="https://play.google.com/store/apps/details?id=com.salah_e_waqt.app">
+          <svg aria-hidden="true" width="24" height="26" viewBox="0 0 24 26"><path d="M2 1.5 L14 13 L2 24.5 Z" fill="#34A853"/><path d="M2 1.5 L18.5 10.5 L14 13 Z" fill="#FBBC04"/><path d="M2 24.5 L18.5 15.5 L14 13 Z" fill="#EA4335"/><path d="M18.5 10.5 L22.5 13 L18.5 15.5 L14 13 Z" fill="#4285F4"/></svg>
+          <span><small>GET IT ON</small><b>Google Play</b></span>
+        </a>
+        <a class="store apple" data-link="ios" href="#download">
+          <svg aria-hidden="true" width="22" height="26" viewBox="0 0 22 26" fill="#FFFFFF"><path d="M18 13.8c0-3 2.5-4.4 2.6-4.5-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-3.9-1-2 0-3.9 1.2-4.9 3-2.1 3.6-.5 9 1.5 12 1 1.4 2.2 3 3.7 3 1.5-.1 2-1 3.8-1s2.3 1 3.9.9c1.6 0 2.6-1.5 3.6-2.9 1.1-1.7 1.6-3.3 1.6-3.4 0 0-3-1.2-2.9-4.8zM15.1 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.4 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg>
+          <span><small data-soon>COMING SOON ON THE</small><b>App Store</b></span>
+        </a>
+      </div>
+      <div class="ticks">
+        <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Free forever</span>
+        <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>No sign-up</span>
+        <span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>7 languages</span>
+      </div>
+    </div>
+
+    <div class="phone-area" role="img" aria-label="The Salah-e-Waqt app showing the next prayer and the masjid's Azan and Jamat times">
+      <div class="rings" aria-hidden="true"><div class="core"></div><span></span><span style="animation-delay:1.6s"></span><span style="animation-delay:3.2s"></span></div>
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <span class="island"></span>
+          <div class="app-head"><img src="logo-web.png" alt="">Salah-e-Waqt</div>
+          <div class="next">
+            <small>Next Azan</small>
+            <span class="name" id="nextName">ISHA</span>
+            <span class="count" id="count">00:29:54</span>
+            <span class="jam" id="nextJam">Masjid-e-Noor · Jamat 8:00 PM</span>
+          </div>
+          <div class="times" id="times">
+            <div class="trow head"><span>Salah</span><span>Azan</span><span>Jamat</span></div>
+          </div>
+          <div class="tabs"><span>Salah</span><span>Extra</span><span>Settings</span><span>Products</span><span>Offers</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg class="skyline" aria-hidden="true" viewBox="0 0 1440 140" preserveAspectRatio="xMidYMax slice"><path fill="#1A1C27" d="M0 140V100h120v-20h40v20h60V70a40 40 0 0 1 80 0v30h30V40l6-14 6 14v60h50V86h60v14h90V60a55 55 0 0 1 110 0v40h40V30l7-16 7 16v70h40V90h120v10h50V64a45 45 0 0 1 90 0v36h60V48l6-14 6 14v52h100V84h80v16h110V72a35 35 0 0 1 70 0v28h66v40z"/></svg>
+</section>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="head-block">
+      <h2>Everything your masjid announces, on your phone</h2>
+      <p class="lead">One app for the times, the alerts and the news from the masjid you actually pray at.</p>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--navy)">
+  <div class="wrap">
+    <h2 style="margin-bottom:36px">Ready in under a minute</h2>
+    <div class="steps">
+      <div class="step reveal"><span class="n">1</span><div><h3>Install the app</h3><p>Free from Google Play. iPhone version coming soon.</p></div></div>
+      <div class="step reveal"><span class="n">2</span><div><h3>Search your masjid</h3><p>Type its name or pick from masjids near you, then tap Enter. No account needed.</p></div></div>
+      <div class="step reveal"><span class="n">3</span><div><h3>Get every Azan</h3><p>Times, alerts and announcements now come straight from your masjid.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band masjids" id="masjids">
+  <div class="wrap split">
+    <div class="mphone" role="img" aria-label="The Moazzam panel, where masjid staff update prayer times">
+      <div class="mscreen" aria-hidden="true">
+        <span class="cap">MOAZZAM PANEL</span>
+        <span class="title">Update Prayer Times</span>
+        <div class="mrow head"><span>PRAYER</span><span>AZAN</span><span>JAMAT</span></div>
+        <div class="mrow"><b>FAJR</b><i>05:45</i><i>06:00</i></div>
+        <div class="mrow"><b>ZUHAR</b><i>13:15</i><i>13:30</i></div>
+        <div class="mrow"><b>ASR</b><i>16:40</i><i class="edit">17:00</i></div>
+        <div class="mrow"><b>MAGHRIB</b><i>18:05</i><i>18:10</i></div>
+        <div class="mrow"><b>ISHA</b><i>19:45</i><i>20:00</i></div>
+        <span class="save">Save Changes</span>
+        <span class="toast"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Saved. Followers' phones updated.</span>
+      </div>
+    </div>
+    <div class="mtext reveal">
+      <h2>Run your masjid's timings from one phone</h2>
+      <p class="lead">The Moazzam changes a time, taps Save, and every follower's phone reschedules its Azan. No WhatsApp forwards, no outdated posters.</p>
+      <ul class="points" id="points"></ul>
+      <div class="row-btns">
+        <a class="btn btn-gold" href="https://wa.me/919307053774?text=Assalamu%20alaikum%2C%20I%20want%20to%20register%20our%20masjid%20on%20Salah-e-Waqt">Register your masjid free</a>
+        <a class="btn btn-line" href="https://www.youtube.com/watch?v=Is2h79A7Qak"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#D4AF37"><path d="M8 5v14l11-7z"/></svg>Watch the 1-minute guide</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="langs" aria-label="Languages">
+  <p>The app speaks your language: English, Urdu, Hindi, Tamil, Kannada, Telugu and Malayalam</p>
+  <div class="marquee" id="marquee" aria-hidden="true"></div>
+</section>
+
+<section class="band" id="business">
+  <div class="wrap biz reveal">
+    <div>
+      <h2>Own a halal, family-friendly business?</h2>
+      <p class="lead">Show your offer to the families who follow masjids near you. Offers are clearly marked Sponsored, appear in the app's Offers tab, and users can switch them off anytime.</p>
+    </div>
+    <a class="btn btn-wa" href="https://wa.me/919307053774?text=Assalamu%20alaikum%2C%20I%20want%20to%20promote%20my%20business%20on%20Salah-e-Waqt"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#0B2E17"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z"/></svg>Advertise with us</a>
+  </div>
+</section>
+
+<section class="band" id="faq" style="padding-top:0">
+  <div class="faq">
+    <h2 style="margin-bottom:10px">Questions</h2>
+    <details><summary>Is Salah-e-Waqt free?</summary><p>Yes. The app is free for everyone, and registering a masjid is free too.</p></details>
+    <details><summary>Do I need to create an account?</summary><p>No. Search for your masjid, tap Enter, and you are done. Only masjid staff log in, to update timings.</p></details>
+    <details><summary>My masjid is not in the app. What can I do?</summary><p>Ask your masjid committee or Moazzam to register. It takes about a minute, or <a href="https://wa.me/919307053774">message us on WhatsApp</a> and we will help.</p></details>
+    <details><summary>What happens when the masjid changes a time?</summary><p>The Moazzam updates it in the app and your phone reschedules the Azan automatically.</p></details>
+    <details><summary>Is there an iPhone app?</summary><p id="faqIos">The Android app is on Google Play now. The iPhone app is coming soon to the App Store.</p></details>
+    <details><summary>Can I turn off the local offers?</summary><p>Yes. Open Settings in the app and switch off Local offers. Your Azan and masjid alerts are not affected.</p></details>
+  </div>
+</section>
+
+<section class="band download" id="download">
+  <div class="wrap">
+    <img src="logo-web.png" alt="Salah-e-Waqt">
+    <h2>Never miss Jamat again</h2>
+    <p class="lead">Download Salah-e-Waqt, pick your masjid, and the Azan comes to you.</p>
+    <div class="row-btns" style="justify-content:center">
+      <a class="btn btn-gold" data-link="android" href="https://play.google.com/store/apps/details?id=com.salah_e_waqt.app" style="min-height:56px">Get it on Google Play</a>
+      <span class="soon" id="iosSoon">App Store: coming soon</span>
+      <a class="btn btn-line" id="iosBtn" data-link="ios" href="#" style="min-height:56px" hidden>Download on the App Store</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <span class="brand"><img src="logo-web.png" alt="">Salah-e-Waqt</span>
+      <span>Your masjid's Azan and Jamat, on your phone.</span>
+    </div>
+    <div>
+      <strong>Contact</strong>
+      <a href="https://wa.me/919307053774">WhatsApp +91 93070 53774</a>
+    </div>
+    <div>
+      <strong>Links</strong>
+      <a href="/privacy">Privacy policy</a>
+      <a href="/get">Download page</a>
+    </div>
+    <span class="copy">© 2026 Salah-e-Waqt</span>
+  </div>
+</footer>
+
+<script src="links.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Store links from links.js: the App Store button switches on by itself once the iPhone link is set there.
+  const L = window.APP_LINKS || {};
+  if (L.android) document.querySelectorAll('[data-link="android"]').forEach((a) => { a.href = L.android; });
+  if (L.ios) {
+    document.querySelectorAll('[data-link="ios"]').forEach((a) => { a.href = L.ios; a.hidden = false; });
+    document.querySelectorAll('[data-soon]').forEach((s) => { s.textContent = 'DOWNLOAD ON THE'; });
+    $('iosSoon').hidden = true;
+    $('pill').textContent = 'Free on Android and iPhone';
+    $('faqIos').textContent = 'Yes. Salah-e-Waqt is on the App Store for iPhone and on Google Play for Android.';
+  }
+
+  // Stars
+  const seed = [[6,12,2],[14,30,1.5],[22,8,2],[31,22,1.5],[40,6,2],[48,18,1.5],[57,10,2],[66,26,1.5],[74,8,2],[83,20,1.5],[91,12,2],[96,34,1.5],[4,48,1.5],[18,58,2],[36,44,1.5],[52,38,1.5],[63,52,2],[79,44,1.5],[88,60,2],[10,72,1.5]];
+  $('stars').innerHTML = seed.map(([x, y, r], i) => `<span style="left:${x}%;top:${y}%;width:${r}px;height:${r}px;animation-duration:${(2.2 + (i % 4) * 0.6).toFixed(1)}s;animation-delay:${((i * 0.37) % 2.5).toFixed(2)}s"></span>`).join('');
+
+  // Prayer table in the phone
+  const rowsData = [['FAJR', '5:15 AM', '5:45 AM'], ['ZUHAR', '1:15 PM', '1:30 PM'], ['ASR', '4:15 PM', '4:30 PM'], ['MAGHRIB', '5:51 PM', '5:54 PM'], ['ISHA', '7:45 PM', '8:00 PM'], ['JUMAH', '12:30 PM', '1:45 PM']];
+  $('times').insertAdjacentHTML('beforeend', rowsData.map(([n, a, j]) => `<div class="trow${n === 'JUMAH' ? ' jumah' : ''}" data-p="${n}"><b>${n}</b><span>${a}</span><span>${j}</span></div>`).join(''));
+
+  // The day cycle: sky, sun, moon and the phone move to the next prayer every 4.5 s
+  const order = ['FAJR', 'ZUHAR', 'ASR', 'MAGHRIB', 'ISHA'];
+  const starts = [8 * 3600 + 47 * 60 + 2, 5 * 3600 + 42 * 60 + 10, 2 * 3600 + 18 * 60 + 35, 3600 + 5 * 60 + 20, 29 * 60 + 54];
+  const sky = [
+    { sun: [12, 92], sunO: 1, glow: 'rgba(232,162,106,.55)', stars: .35, moon: .35, moonX: 8 },
+    { sun: [50, 14], sunO: 1, glow: 'rgba(246,222,138,.45)', stars: 0, moon: 0, moonX: 62 },
+    { sun: [80, 38], sunO: 1, glow: 'rgba(240,190,110,.5)', stars: 0, moon: 0, moonX: 62 },
+    { sun: [88, 92], sunO: 1, glow: 'rgba(226,120,90,.6)', stars: .45, moon: .5, moonX: 62 },
+    { sun: [92, 112], sunO: 0, glow: 'rgba(0,0,0,0)', stars: 1, moon: 1, moonX: 62 }
+  ];
+  let idx = 4, left = starts[4];
+  const two = (n) => String(n).padStart(2, '0');
+  const show = () => {
+    const k = sky[idx], next = order[idx], current = order[(idx + 4) % 5];
+    document.querySelectorAll('.sky').forEach((s) => s.classList.toggle('on', Number(s.dataset.sky) === idx));
+    const sun = $('sun');
+    sun.style.left = k.sun[0] + '%'; sun.style.top = k.sun[1] + '%'; sun.style.opacity = k.sunO;
+    $('sunglow').style.background = `radial-gradient(circle, ${k.glow} 0%, rgba(0,0,0,0) 65%)`;
+    $('stars').style.opacity = k.stars;
+    $('moon').style.opacity = k.moon; $('moon').style.left = k.moonX + '%';
+    const name = $('nextName');
+    name.textContent = next; name.classList.remove('pop'); void name.offsetWidth; name.classList.add('pop');
+    $('nextJam').textContent = 'Masjid-e-Noor · Jamat ' + rowsData[idx][2];
+    document.querySelectorAll('.trow[data-p]').forEach((r) => r.classList.toggle('on', r.dataset.p === current));
+  };
+  const tick = () => { $('count').textContent = two(Math.floor(left / 3600)) + ':' + two(Math.floor(left / 60) % 60) + ':' + two(left % 60); };
+  show(); tick();
+  setInterval(() => { if (left > 0) left--; tick(); }, 1000);
+  if (!reduce) setInterval(() => { idx = (idx + 1) % 5; left = starts[idx]; show(); tick(); }, 4500);
+
+  // Feature cards and masjid points
+  const icon = {
+    masjid: 'M3 21V12l3-2 3 2v9M15 21v-9l3-2 3 2v9M9 21v-8a3 3 0 0 1 6 0v8M2 21h20M6 10V7M18 10V7M12 10V6',
+    bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+    sync: 'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',
+    moon: 'M18.5 15.5A7.5 7.5 0 1 1 8.5 4.6a6 6 0 0 0 10 10.9z',
+    megaphone: 'M3 10v4h4l6 4V6L7 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+    compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z'
+  };
+  const features = [
+    [icon.masjid, "Your masjid's real times", 'Azan and Jamat exactly as your Moazzam sets them, for all five prayers and Jumu’ah.'],
+    [icon.bell, 'Azan alert on time', 'An alert with the Azan at every prayer time, even when the app is closed.'],
+    [icon.sync, 'Always up to date', 'When the masjid changes a time, your phone updates by itself. Nothing to refresh.'],
+    [icon.moon, 'Ramadan ready', 'Sehri and Iftar alerts from your masjid’s own timetable, and join Sehri at the masjid.'],
+    [icon.megaphone, 'Masjid announcements', 'Janaza news and important notices from your masjid, the moment they are shared.'],
+    [icon.compass, 'Qibla and directions', 'A Qibla compass, and directions to your masjid in one tap from its name.']
+  ];
+  $('cards').innerHTML = features.map(([d, t, p], i) => `<article class="card reveal" style="transition-delay:${(i % 3) * 0.12}s"><span class="ic" style="animation-delay:${i * 0.15}s"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span><h3>${t}</h3><p>${p}</p></article>`).join('');
+  const points = ['Free registration for every masjid', 'Update all timings in seconds', 'Followers’ phones update automatically', 'Works with the masjid display screen', 'Record your own Adhaan for followers', 'Upload the Ramadan timetable as a photo'];
+  $('points').innerHTML = points.map((t) => `<li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>${t}</li>`).join('');
+
+  // Languages marquee (two copies for a seamless loop)
+  const langs = [['Prayer times', 'Poppins'], ['نماز کا وقت', '"Noto Naskh Arabic"'], ['नमाज़ का समय', '"Noto Sans Devanagari"'], ['தொழுகை நேரம்', '"Noto Sans Tamil"'], ['ನಮಾಜ್ ಸಮಯ', '"Noto Sans Kannada"'], ['నమాజ్ సమయం', '"Noto Sans Telugu"'], ['നിസ്കാര സമയം', '"Noto Sans Malayalam"']];
+  $('marquee').innerHTML = langs.concat(langs).map(([t, f]) => `<span style="font-family:${f},sans-serif">${t}</span>`).join('');
+
+  // Reveal on scroll (content is visible without JS or with reduced motion)
+  const els = document.querySelectorAll('.reveal');
+  if (reduce || !('IntersectionObserver' in window)) els.forEach((e) => e.classList.add('in'));
+  else {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
+    els.forEach((e) => io.observe(e));
+  }
+}
+</script>
+</body>
+</html>
