@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Salah-e-Waqt · Your masjid's Azan and Jamat times</title>
-<meta name="description" content="Exact Azan and Jamat times set by your own masjid's Moazzam, with an Azan alert for every prayer. Free on Android. iPhone coming soon.">
+<meta name="description" content="Exact Azan and Jamat times set by your own masjid's Moazzam, with an Azan alert for every prayer. Free on Android and iPhone.">
 <meta name="theme-color" content="#212330">
 <meta property="og:title" content="Salah-e-Waqt · Your masjid's Azan, right on time">
 <meta property="og:description" content="Exact Azan and Jamat times from your own masjid, with an alert for every prayer. Free, no sign-up, 7 languages.">
@@ -61,11 +61,11 @@ header .btn{min-height:44px;padding:0 20px;font-size:15px}
 .store{min-height:56px;padding:0 20px;border-radius:14px;display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff}
 .store.play{background:#0E0F15;border:1.5px solid rgba(255,255,255,.25)}
 .store.play:hover{border-color:var(--gold);color:#fff}
-.store.apple{border:1.5px dashed rgba(243,215,122,.55)}
+.store.apple{background:#0E0F15;border:1.5px solid rgba(255,255,255,.25)}
 .store.apple:hover{color:#fff}
 .store b{display:block;font-size:18px;font-weight:600;line-height:1.15}
 .store small{display:block;font-size:11px;line-height:1.15;color:rgba(255,255,255,.75)}
-.store.apple small{color:var(--gold-text)}
+.store.apple:hover{border-color:var(--gold)}
 .ticks{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:rgba(255,255,255,.78)}
 .ticks span{display:flex;align-items:center;gap:6px}
 
@@ -223,7 +223,7 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
 
   <div class="wrap hero-grid">
     <div class="hero-text">
-      <span class="pill" id="pill">Free on Android · iPhone coming soon</span>
+      <span class="pill" id="pill">Free on Android and iPhone</span>
       <h1>Your masjid's Azan, <span>right on time.</span></h1>
       <p class="lead">Exact Azan and Jamat times set by your own masjid's Moazzam, not calculated guesses. Pick your masjid once and get an alert for every prayer.</p>
       <div class="stores">
@@ -231,9 +231,9 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
           <svg aria-hidden="true" width="24" height="26" viewBox="0 0 24 26"><path d="M2 1.5 L14 13 L2 24.5 Z" fill="#34A853"/><path d="M2 1.5 L18.5 10.5 L14 13 Z" fill="#FBBC04"/><path d="M2 24.5 L18.5 15.5 L14 13 Z" fill="#EA4335"/><path d="M18.5 10.5 L22.5 13 L18.5 15.5 L14 13 Z" fill="#4285F4"/></svg>
           <span><small>GET IT ON</small><b>Google Play</b></span>
         </a>
-        <a class="store apple" data-link="ios" href="#download">
+        <a class="store apple" data-link="ios" href="https://apps.apple.com/app/salah-e-waqt/id6839636915">
           <svg aria-hidden="true" width="22" height="26" viewBox="0 0 22 26" fill="#FFFFFF"><path d="M18 13.8c0-3 2.5-4.4 2.6-4.5-1.4-2.1-3.6-2.4-4.4-2.4-1.9-.2-3.6 1.1-4.6 1.1-.9 0-2.4-1.1-3.9-1-2 0-3.9 1.2-4.9 3-2.1 3.6-.5 9 1.5 12 1 1.4 2.2 3 3.7 3 1.5-.1 2-1 3.8-1s2.3 1 3.9.9c1.6 0 2.6-1.5 3.6-2.9 1.1-1.7 1.6-3.3 1.6-3.4 0 0-3-1.2-2.9-4.8zM15.1 4.9c.8-1 1.4-2.4 1.2-3.8-1.2.1-2.6.8-3.5 1.8-.8.9-1.4 2.3-1.3 3.7 1.4.1 2.7-.7 3.6-1.7z"/></svg>
-          <span><small data-soon>COMING SOON ON THE</small><b>App Store</b></span>
+          <span><small>DOWNLOAD ON THE</small><b>App Store</b></span>
         </a>
       </div>
       <div class="ticks">
@@ -281,7 +281,7 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
   <div class="wrap">
     <h2 style="margin-bottom:36px">Ready in under a minute</h2>
     <div class="steps">
-      <div class="step reveal"><span class="n">1</span><div><h3>Install the app</h3><p>Free from Google Play. iPhone version coming soon.</p></div></div>
+      <div class="step reveal"><span class="n">1</span><div><h3>Install the app</h3><p>Free from Google Play on Android or the App Store on iPhone.</p></div></div>
       <div class="step reveal"><span class="n">2</span><div><h3>Search your masjid</h3><p>Type its name or pick from masjids near you, then tap Enter. No account needed.</p></div></div>
       <div class="step reveal"><span class="n">3</span><div><h3>Get every Azan</h3><p>Times, alerts and announcements now come straight from your masjid.</p></div></div>
     </div>
@@ -338,7 +338,7 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
     <details><summary>Do I need to create an account?</summary><p>No. Search for your masjid, tap Enter, and you are done. Only masjid staff log in, to update timings.</p></details>
     <details><summary>My masjid is not in the app. What can I do?</summary><p>Ask your masjid committee or Moazzam to register. It takes about a minute, or <a href="https://wa.me/919307053774">message us on WhatsApp</a> and we will help.</p></details>
     <details><summary>What happens when the masjid changes a time?</summary><p>The Moazzam updates it in the app and your phone reschedules the Azan automatically.</p></details>
-    <details><summary>Is there an iPhone app?</summary><p id="faqIos">The Android app is on Google Play now. The iPhone app is coming soon to the App Store.</p></details>
+    <details><summary>Is there an iPhone app?</summary><p id="faqIos">Yes. Salah-e-Waqt is on the App Store for iPhone and on Google Play for Android.</p></details>
     <details><summary>Can I turn off the local offers?</summary><p>Yes. Open Settings in the app and switch off Local offers. Your Azan and masjid alerts are not affected.</p></details>
   </div>
 </section>
@@ -350,8 +350,7 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
     <p class="lead">Download Salah-e-Waqt, pick your masjid, and the Azan comes to you.</p>
     <div class="row-btns" style="justify-content:center">
       <a class="btn btn-gold" data-link="android" href="https://play.google.com/store/apps/details?id=com.salah_e_waqt.app" style="min-height:56px">Get it on Google Play</a>
-      <span class="soon" id="iosSoon">App Store: coming soon</span>
-      <a class="btn btn-line" id="iosBtn" data-link="ios" href="#" style="min-height:56px" hidden>Download on the App Store</a>
+      <a class="btn btn-gold" data-link="ios" href="https://apps.apple.com/app/salah-e-waqt/id6839636915" style="min-height:56px">Download on the App Store</a>
     </div>
   </div>
 </section>
@@ -385,13 +384,7 @@ footer{padding:36px var(--pad) calc(36px + env(safe-area-inset-bottom,0px));back
   // Store links from links.js: the App Store button switches on by itself once the iPhone link is set there.
   const L = window.APP_LINKS || {};
   if (L.android) document.querySelectorAll('[data-link="android"]').forEach((a) => { a.href = L.android; });
-  if (L.ios) {
-    document.querySelectorAll('[data-link="ios"]').forEach((a) => { a.href = L.ios; a.hidden = false; });
-    document.querySelectorAll('[data-soon]').forEach((s) => { s.textContent = 'DOWNLOAD ON THE'; });
-    $('iosSoon').hidden = true;
-    $('pill').textContent = 'Free on Android and iPhone';
-    $('faqIos').textContent = 'Yes. Salah-e-Waqt is on the App Store for iPhone and on Google Play for Android.';
-  }
+  if (L.ios) document.querySelectorAll('[data-link="ios"]').forEach((a) => { a.href = L.ios; });
 
   // Stars
   const seed = [[6,12,2],[14,30,1.5],[22,8,2],[31,22,1.5],[40,6,2],[48,18,1.5],[57,10,2],[66,26,1.5],[74,8,2],[83,20,1.5],[91,12,2],[96,34,1.5],[4,48,1.5],[18,58,2],[36,44,1.5],[52,38,1.5],[63,52,2],[79,44,1.5],[88,60,2],[10,72,1.5]];
