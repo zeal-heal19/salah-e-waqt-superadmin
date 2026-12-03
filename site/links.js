@@ -5,5 +5,5 @@ window.APP_LINKS = {
   // Printed in every poster QR code. Never change this address.
   get: 'https://salah-e-waqt-mobile.web.app/get',
   android: 'https://play.google.com/store/apps/details?id=com.salah_e_waqt.app',
-  ios: '', // e.g. 'https://apps.apple.com/app/id0000000000'
+  ios: 'https://apps.apple.com/app/salah-e-waqt/id6839636915',
 };

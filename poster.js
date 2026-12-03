@@ -80,11 +80,6 @@
     document.title = name + ' · Poster';
     fileName = 'Salah-e-Waqt poster - ' + name.replace(/[^\p{L}\p{N} ]/gu, '').trim() + '.png';
     drawQr(id);
-    const L = window.APP_LINKS || {};
-    if (L.ios) {
-      $('pStore').textContent = 'Install the app from Google Play or the App Store';
-      $('pFoot').innerHTML = 'Free on <b>Google Play</b> and the <b>App Store</b>';
-    }
     msg.hidden = true;
     $('stage').hidden = false;
     fit();
