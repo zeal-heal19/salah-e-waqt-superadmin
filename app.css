@@ -235,3 +235,9 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .hist li { display: flex; gap: 12px; }
 .hist li span { flex: 0 0 130px; color: var(--faint); }
 @media (max-width: 640px) { .mpanel { padding: 18px 16px; } .dsearch { flex-basis: 100%; } }
+
+/* sponsored offer preview: same stamp the poster gets when sent */
+.pv-imgbox { position: relative; }
+.pv-ad { position: absolute; left: 8px; top: 16px; padding: 2px 9px; border-radius: 5px; background: #4C8DFF; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.pv-strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0; border-radius: 0 0 12px 12px; background: rgba(10,20,40,0.88); color: #fff; font-size: 10.5px; font-weight: 600; text-align: center; }
+.pv-sub { font-size: 12px; font-weight: 600; color: #2F6FE0; }

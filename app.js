@@ -678,6 +678,51 @@
     });
   }
 
+  // Sponsored offers: stamp the poster itself (blue AD tag + a strip
+  // "Advertisement · Not from your masjid"), so it can never be taken for
+  // a masjid message, even when only the picture is seen or forwarded.
+  function stampAd(image) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Could not prepare the image.'));
+      img.onload = () => {
+        const scale = Math.min(1, 1440 / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale), hh = Math.round(img.height * scale);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = hh;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff';
+        g.fillRect(0, 0, w, hh);
+        g.drawImage(img, 0, 0, w, hh);
+        const u = Math.max(w, hh) / 100; // 1% of the long side
+        // Bottom strip
+        const sh = Math.round(Math.max(u * 5.2, 36));
+        g.fillStyle = 'rgba(10,20,40,0.88)';
+        g.fillRect(0, hh - sh, w, sh);
+        g.fillStyle = '#ffffff';
+        g.font = '600 ' + Math.round(sh * 0.42) + 'px Poppins, Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText('Advertisement · Not from your masjid', w / 2, hh - sh / 2, w * 0.94);
+        // AD tag, top left
+        const fs = Math.round(Math.max(u * 2.6, 18));
+        g.font = '700 ' + fs + 'px Poppins, Arial, sans-serif';
+        const tw = g.measureText('AD').width;
+        const pad = fs * 0.6, th = fs * 1.6, x = u * 2, y = u * 2;
+        g.fillStyle = '#4C8DFF';
+        g.beginPath();
+        if (g.roundRect) g.roundRect(x, y, tw + pad * 2, th, fs * 0.3); else g.rect(x, y, tw + pad * 2, th);
+        g.fill();
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'left';
+        g.fillText('AD', x + pad, y + th / 2);
+        const url = c.toDataURL('image/jpeg', 0.9);
+        resolve({ url, type: 'image/jpeg', base64: url.split(',')[1] });
+      };
+      img.src = image.url;
+    });
+  }
+
   function promoView(d) {
     const P = S.promo;
     const head = h('div', { class: 'head' },
@@ -697,10 +742,11 @@
     }
 
     // Form fields keep their own text; typing updates the preview only.
-    const pvText = () => (P.sponsored ? 'Sponsored · ' : '') + (P.title || (P.sponsored ? 'Business name' : 'Title'));
+    const pvText = () => (P.sponsored ? 'Ad · ' : '') + (P.title || (P.sponsored ? 'Business name' : 'Title'));
     const pvTitle = h('span', { class: 'pv-title' }, pvText());
     const pvBody = h('span', { class: 'pv-body' }, P.body || 'Your message');
-    const pvImg = P.image ? h('img', { class: 'pv-img', src: P.image.url, alt: '' }) : null;
+    const pvImg = P.image ? h('div', { class: 'pv-imgbox' }, h('img', { class: 'pv-img', src: P.image.url, alt: '' }),
+      P.sponsored ? [h('span', { class: 'pv-ad' }, 'AD'), h('span', { class: 'pv-strip' }, 'Advertisement · Not from your masjid')] : null) : null;
 
     const title = h('input', { id: 'pt', type: 'text', maxlength: 100, value: P.title, placeholder: 'e.g. New update: Salah-e-Waqt 8.12',
       oninput: (e) => { P.title = e.target.value; pvTitle.textContent = pvText(); updateSend(); } });
@@ -793,12 +839,13 @@
       P.sending = true;
       updateSend();
       try {
+        const img = P.image && P.sponsored ? await stampAd(P.image) : P.image;
         const out = await api('sendPromo', {
           title: P.title.trim(), body: P.body.trim(), website: P.link || '',
           location: P.location || '', whatsapp: P.whatsapp || '', primary: P.main || '',
           sponsored: P.sponsored, showDays: P.days,
           all, mosqueIds: all ? [] : [...P.chosen],
-          imageBase64: P.image ? P.image.base64 : null, imageType: P.image ? P.image.type : null,
+          imageBase64: img ? img.base64 : null, imageType: img ? img.type : null,
         });
         P.result = { sent: out.sent, failed: out.failed || [], offerId: out.offerId || null, days: P.sponsored ? P.days : 0 };
         S.offers = null; // reload the Active offers list
@@ -824,7 +871,8 @@
       h('div', { class: 'sendbar' }, summary, sendBtn));
     const preview = h('aside', { class: 'preview', 'aria-label': 'Notification preview' },
       h('span', { class: 'lbl' }, 'PREVIEW'),
-      h('div', { class: 'pv' }, h('span', { class: 'pv-app' }, 'Salah-e-Waqt · now'), pvTitle, pvBody, pvImg));
+      h('div', { class: 'pv' }, h('span', { class: 'pv-app' }, 'Salah-e-Waqt · now'), pvTitle, pvBody,
+        P.sponsored ? h('span', { class: 'pv-sub' }, 'Sponsored by a local business. Not from your masjid.') : null, pvImg));
     return [head, h('div', { class: 'promo' }, form, preview), offersList()];
   }
 
