@@ -241,3 +241,16 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .pv-ad { position: absolute; left: 8px; top: 16px; padding: 2px 9px; border-radius: 5px; background: #4C8DFF; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 1px; }
 .pv-strip { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 0; border-radius: 0 0 12px 12px; background: rgba(10,20,40,0.88); color: #fff; font-size: 10.5px; font-weight: 600; text-align: center; }
 .pv-sub { font-size: 12px; font-weight: 600; color: #2F6FE0; }
+
+/* Add masjid form (Registrations) */
+.card.addm { border-color: rgba(212,175,55,0.55); }
+.addgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.addgrid .field.wide { grid-column: 1 / -1; }
+#addmap { height: 260px; border-radius: 12px; border: 1px solid var(--line); margin-top: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { min-height: 36px; padding: 4px 12px; border-radius: 18px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; font-size: 13px; }
+.chip-btn.on { background: var(--gold); border-color: var(--gold); color: #1C1C1E; font-weight: 600; }
+@media (max-width: 640px) { .addgrid { grid-template-columns: minmax(0, 1fr); } }
+/* Change number in the masjid panel */
+.mp-editphone { align-self: flex-start; padding-left: 0; color: var(--gold-text); }
+.field.pe .actions { justify-content: flex-end; }

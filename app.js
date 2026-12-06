@@ -23,7 +23,13 @@
     promo: newPromo(),
     dashFilter: 'attention', // masjid dashboard filter
     openMasjid: null, // masjid id whose details panel is open
+    add: newAdd(), // "Add masjid" form on the Registrations page
+    phoneEdit: null, // {id, value, busy}: changing a masjid's number in the details panel
   };
+  function newAdd() {
+    return { open: false, name: '', pincode: '', city: '', state: '', area: '', areas: [], location: '', lat: null, lng: null,
+      phone: '', password: '', busy: false, pinBusy: false, pinNote: '' };
+  }
   function newPromo() {
     return { title: '', body: '', link: PLAY_STORE, location: '', whatsapp: '', main: '', sponsored: false, days: 7,
       image: null, chosen: new Set(), sending: false, result: null };
@@ -31,6 +37,7 @@
   const audio = new Audio();
   let playingKey = null;
   let map = null;
+  let addMap = null;
 
   // ---------------------------------------------------------------- helpers
 
@@ -166,8 +173,10 @@
 
   function render(loginError) {
     if (map) { map.remove(); map = null; }
+    if (addMap) { addMap.remove(); addMap = null; }
     app.replaceChildren(S.session ? shell() : loginView(loginError));
     if (S.session && route() === 'subscribers' && S.data) drawMap();
+    if (S.session && route() === 'registrations' && S.data && S.add.open) drawAddMap();
   }
 
   function loginView(error) {
@@ -292,6 +301,7 @@
   function closeMasjid() {
     const id = S.openMasjid;
     S.openMasjid = null;
+    S.phoneEdit = null;
     render();
     setTimeout(() => { const b = document.querySelector('[data-open="' + CSS.escape(id || '') + '"]'); if (b) b.focus(); }, 0);
   }
@@ -379,16 +389,21 @@
         h('button', { type: 'button', id: 'panel-close', class: 'ibtn', onclick: closeMasjid, 'aria-label': 'Close details' }, icon(I.close))),
       h('div', { class: 'mp-status k-' + hl.kind }, h('i'), h('div', null, h('strong', null, statusLong), h('span', null, lastLine))),
       h('section', { class: 'mp-card' },
-        h('span', { class: 'lbl' }, 'Contact given at registration'),
-        m.phone
+        h('span', { class: 'lbl' }, m.phoneByAdmin ? 'Contact number' : 'Contact given at registration'),
+        S.phoneEdit && S.phoneEdit.id === m.id ? phoneEditBox(m) : m.phone
           ? [h('strong', { class: 'mp-phone' }, phoneText(m.phone)),
-            h('span', { class: 'meta' }, m.phoneVerified ? 'Number verified by OTP at registration' : 'Number from registration'),
+            h('span', { class: 'meta' }, m.phoneByAdmin ? 'Added by admin (not verified by OTP)' : m.phoneVerified ? 'Number verified by OTP at registration' : 'Number from registration'),
             h('div', { class: 'mp-two' },
               tel ? h('a', { class: 'btn btn-line', href: tel }, icon(I.phone), 'Call') : null,
               h('a', { class: 'btn btn-wa', href: waLink(m.phone, ''), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp')),
             hl.kind !== 'green' ? h('a', { class: 'btn btn-gold mp-remind', href: waLink(m.phone, reminderText(m, hl)), target: '_blank', rel: 'noopener' },
               icon(I.bell), 'Send timing reminder on WhatsApp') : null]
-          : h('p', { class: 'meta' }, 'No phone number was saved for this masjid. It was added before registration asked for one.')),
+          : h('p', { class: 'meta' }, m.phoneByAdmin ? 'The number was removed.' : 'No phone number was saved for this masjid.'),
+        S.phoneEdit && S.phoneEdit.id === m.id ? null : h('button', {
+          class: 'btn btn-ghost mp-editphone', type: 'button',
+          onclick: () => { S.phoneEdit = { id: m.id, value: m.phone ? String(m.phone).replace(/\D/g, '').slice(-10) : '', busy: false }; render();
+            setTimeout(() => { const el = document.getElementById('pe-in'); if (el) el.focus(); }, 0); },
+        }, m.phone ? 'Change number' : '+ Add number')),
       h('section', { class: 'mp-sec' },
         h('span', { class: 'lbl' }, 'Current timings in the app'),
         h('div', { class: 'tt head' }, h('span', null, 'Prayer'), h('span', null, 'Azan'), h('span', null, 'Jamat')),
@@ -397,6 +412,33 @@
       m.lat && m.lng ? h('a', { class: 'btn btn-line', href: 'https://www.google.com/maps?q=' + m.lat + ',' + m.lng, target: '_blank', rel: 'noopener' }, icon(I.pin), 'Open location on Google Maps') : null,
       h('section', { class: 'mp-sec' }, h('span', { class: 'lbl' }, 'Timing update history'), h('ul', { class: 'hist' }, history)));
     return h('div', { class: 'mp-wrap' }, h('button', { type: 'button', class: 'mp-shade', onclick: closeMasjid, 'aria-label': 'Close details', tabindex: -1 }), panel);
+  }
+
+  function phoneEditBox(m) {
+    const E = S.phoneEdit;
+    const input = h('input', { id: 'pe-in', type: 'tel', inputmode: 'numeric', maxlength: 14, value: E.value, placeholder: '10-digit mobile number',
+      oninput: (e) => { E.value = e.target.value; } });
+    const save = async (value) => {
+      const d = String(value || '').replace(/\D/g, '');
+      if (d && d.slice(-10).length !== 10) { toast('The mobile number must have 10 digits.'); return; }
+      E.busy = true; render();
+      try {
+        await api('setMasjidPhone', { mosqueId: m.id, phone: value });
+        S.phoneEdit = null;
+        toast(d ? 'Number saved for ' + m.name : 'Number removed');
+        await load(true);
+      } catch (e) {
+        E.busy = false; toast(e.message); render();
+      }
+    };
+    return h('div', { class: 'field pe' },
+      h('label', { for: 'pe-in' }, 'Mobile number'), input,
+      h('small', { class: 'meta' }, 'Saved as not verified. Use it to call or WhatsApp the masjid.'),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { S.phoneEdit = null; render(); } }, 'Cancel'),
+        m.phone ? h('button', { class: 'btn btn-line', type: 'button', disabled: E.busy,
+          onclick: () => { if (confirm('Remove the number of ' + m.name + '?')) save(''); } }, 'Remove') : null,
+        h('button', { class: 'btn btn-gold', type: 'button', disabled: E.busy, onclick: () => save(input.value) }, E.busy ? 'Saving…' : 'Save')));
   }
 
   // ---- Azan approvals
@@ -487,16 +529,19 @@
     const head = h('div', { class: 'head' },
       h('div', null, h('h1', null, 'Registrations'), h('p', { class: 'lead' }, 'New masjids waiting for approval.',
         d.nextUsername ? [' Next login: ', h('strong', { style: 'color:var(--gold-text)' }, d.nextUsername)] : null)),
-      tabs, refreshBtn());
+      tabs, refreshBtn(),
+      S.add.open ? null : h('button', { class: 'btn btn-gold', type: 'button', onclick: () => { S.add.open = true; render(); setTimeout(() => { const n = document.getElementById('an'); if (n) n.focus(); }, 0); } },
+        '+ Add masjid'));
+    const addCard = S.add.open ? addForm() : null;
 
     // Just-decided cards stay at the top until refreshed away.
     const decided = Object.entries(S.results).map(([id, r]) => resultCard(id, r));
     const list = d.registrations.filter((x) => x.status === S.regFilter && !S.results[x.id]);
-    if (!list.length && !decided.length) return [head, h('div', { class: 'empty' }, 'Nothing here.')];
+    if (!list.length && !decided.length) return [head, addCard, h('div', { class: 'empty' }, 'Nothing here.')];
     const foot = S.regFilter === 'pending' && list.length > 1
       ? h('p', { class: 'meta' }, 'The number is given when you approve, so whichever you approve first gets ' + (d.nextUsername || 'the next number') + '.')
       : null;
-    return [head, decided, list.map((r) => regCard(r, d.nextUsername)), foot];
+    return [head, addCard, decided, list.map((r) => regCard(r, d.nextUsername)), foot];
   }
 
   function regCard(r, nextUsername) {
@@ -511,6 +556,7 @@
           h('span', { class: 'meta' }, [place, r.submittedAt ? 'submitted ' + when(r.submittedAt) : ''].filter(Boolean).join(' · '))),
         r.status !== 'pending' ? h('span', { class: 'pill ' + (r.status === 'approved' ? 'ok' : 'no') }, r.status) : null,
         dup ? h('span', { class: 'pill dup' }, '⚠ POSSIBLE DUPLICATE') : null,
+        r.addedByAdmin ? h('span', { class: 'pill' }, 'Added by admin') : null,
         r.lat && r.lng ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target: '_blank', rel: 'noopener' }, 'See on map') : null),
       dup ? h('div', { class: 'dupbox' },
         h('span', null, 'Matching name in the same PIN code / area, city and state:'),
@@ -521,7 +567,7 @@
       h('dl', { class: 'facts' },
         r.regNumber ? fact('Registration no.', r.regNumber) : null,
         fact(r.status === 'approved' ? 'Username' : 'Login on approval', r.approvedUsername || nextUsername),
-        fact('Contact phone', (r.phone || '—') + (r.phoneVerified ? ' (verified)' : '')),
+        fact('Contact phone', r.phone ? r.phone + (r.phoneVerified ? ' (verified)' : ' (not verified)') : 'None yet (add it later from the dashboard)'),
         r.rejectionReason ? fact('Reason', r.rejectionReason) : null,
         r.decidedAt ? fact(r.status === 'approved' ? 'Approved' : 'Rejected', when(r.decidedAt)) : null));
     if (r.status === 'pending') {
@@ -554,6 +600,133 @@
         }, icon(I.wa), 'WhatsApp message again')));
     }
     return card;
+  }
+
+  // ---- Add a masjid directly (no app, no OTP)
+
+  // "21.14, 79.13" or a full Google Maps link. Short links (maps.app.goo.gl) are read by the server.
+  function parseLatLng(text) {
+    let t = String(text || '');
+    try { t = decodeURIComponent(t); } catch (e) { /* keep */ }
+    const pats = [/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/, /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+      /[?&](?:q|query|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/, /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/];
+    for (const re of pats) {
+      const m = t.match(re);
+      if (m && Math.abs(+m[1]) <= 90 && Math.abs(+m[2]) <= 180) return { lat: +m[1], lng: +m[2] };
+    }
+    return null;
+  }
+
+  function addForm() {
+    const A = S.add;
+    const inp = (id, key, attrs) => h('input', Object.assign({ id, value: A[key], oninput: (e) => { A[key] = e.target.value; } }, attrs));
+    const field = (id, label, input, note) => h('div', { class: 'field' }, h('label', { for: id }, label), input, note ? h('small', { class: 'meta' }, note) : null);
+
+    const pin = inp('apin', 'pincode', { type: 'text', inputmode: 'numeric', maxlength: 6, placeholder: '6 digits',
+      oninput: (e) => {
+        A.pincode = e.target.value.replace(/\D/g, '').slice(0, 6);
+        if (A.pincode.length === 6) lookupPin();
+      } });
+    const loc = inp('aloc', 'location', { type: 'text', placeholder: 'Google Maps link, or 21.1425, 79.1326',
+      oninput: (e) => {
+        A.location = e.target.value;
+        const p = parseLatLng(A.location);
+        if (p) { A.lat = p.lat; A.lng = p.lng; render(); setTimeout(() => { const el = document.getElementById('aloc'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); }
+      } });
+    const areaChips = A.areas.length ? h('div', { class: 'chips' }, A.areas.map((a) => h('button', {
+      type: 'button', class: 'chip-btn' + (A.area === a ? ' on' : ''), onclick: () => { A.area = a; render(); },
+    }, a))) : null;
+    const pinned = A.lat !== null && A.lng !== null;
+
+    return h('section', { class: 'card addm', 'aria-label': 'Add masjid' },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('span', { class: 'title' }, 'Add masjid'),
+          h('span', { class: 'meta' }, 'For masjids that cannot register in the app (for example OTP not working). It goes to Pending below, with the duplicate check, and you approve it as usual.')),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Close add masjid', onclick: () => { S.add = newAdd(); render(); } }, icon(I.close))),
+      h('div', { class: 'addgrid' },
+        field('an', 'Masjid name *', inp('an', 'name', { type: 'text', maxlength: 120, placeholder: 'e.g. Masjid Aqsa' })),
+        field('apin', 'PIN code', pin, A.pinBusy ? 'Looking up…' : A.pinNote),
+        field('acity', 'City *', inp('acity', 'city', { type: 'text', maxlength: 60 })),
+        field('astate', 'State', inp('astate', 'state', { type: 'text', maxlength: 60 })),
+        h('div', { class: 'field wide' }, h('label', { for: 'aarea' }, 'Area'), inp('aarea', 'area', { type: 'text', maxlength: 80, placeholder: 'e.g. Hivri Nagar' }), areaChips),
+        h('div', { class: 'field wide' }, h('label', { for: 'aloc' }, 'Location *'), loc,
+          h('small', { class: 'meta' }, pinned ? 'Pinned at ' + A.lat.toFixed(5) + ', ' + A.lng.toFixed(5) + '. Tap the map to move it.'
+            : 'Paste a Google Maps link (short links work too) or tap the map below.'),
+          h('div', { id: 'addmap', role: 'region', 'aria-label': 'Tap to pin the masjid' })),
+        field('aph', 'Mobile number (optional)', inp('aph', 'phone', { type: 'tel', inputmode: 'numeric', maxlength: 14, placeholder: '10 digits, or leave empty' }),
+          'Saved as not verified. You can add or change it later from the dashboard.'),
+        field('apw', 'Moazzam login password (optional)', inp('apw', 'password', { type: 'text', maxlength: 64, placeholder: 'Leave empty to make one' }),
+          'Sent in the WhatsApp message after you approve.')),
+      h('div', { class: 'actions', style: 'justify-content:flex-end' },
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { S.add = newAdd(); render(); } }, 'Cancel'),
+        h('button', { class: 'btn btn-gold', type: 'button', disabled: A.busy, onclick: submitAdd }, A.busy ? 'Adding…' : 'Add to pending')));
+  }
+
+  async function lookupPin() {
+    const A = S.add;
+    const pin = A.pincode;
+    A.pinBusy = true; A.pinNote = ''; render();
+    try {
+      const out = await api('pinInfo', { pin });
+      if (S.add !== A || A.pincode !== pin) return;
+      if (!A.city) A.city = out.city;
+      if (!A.state) A.state = out.state;
+      A.areas = out.areas || [];
+      A.pinNote = 'City and state filled from the PIN code. Pick an area below or type one.';
+    } catch (e) {
+      A.pinNote = e.message;
+    }
+    A.pinBusy = false;
+    render();
+    setTimeout(() => { const el = document.getElementById('apin'); if (el) el.focus(); }, 0);
+  }
+
+  function drawAddMap() {
+    const el = document.getElementById('addmap');
+    if (!el || !window.L) return;
+    const A = S.add;
+    addMap = L.map(el, { scrollWheelZoom: false });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(addMap);
+    let marker = null;
+    if (A.lat !== null) {
+      marker = L.marker([A.lat, A.lng]).addTo(addMap);
+      addMap.setView([A.lat, A.lng], 16);
+    } else {
+      addMap.setView([21.15, 79.09], 11); // Nagpur
+    }
+    addMap.on('click', (e) => {
+      A.lat = +e.latlng.lat.toFixed(6);
+      A.lng = +e.latlng.lng.toFixed(6);
+      A.location = A.lat + ', ' + A.lng;
+      if (marker) marker.setLatLng(e.latlng); else marker = L.marker(e.latlng).addTo(addMap);
+      const input = document.getElementById('aloc');
+      if (input) input.value = A.location;
+      const note = input && input.parentNode.querySelector('small.meta');
+      if (note) note.textContent = 'Pinned at ' + A.lat.toFixed(5) + ', ' + A.lng.toFixed(5) + '. Tap the map to move it.';
+    });
+  }
+
+  async function submitAdd() {
+    const A = S.add;
+    if (!A.name.trim()) { toast('Please enter the masjid name.'); return; }
+    if (!A.city.trim()) { toast('Please enter the city.'); return; }
+    if (A.lat === null && !A.location.trim()) { toast('Please add the location.'); return; }
+    const phone = A.phone.replace(/\D/g, '');
+    if (phone && phone.slice(-10).length !== 10) { toast('The mobile number must have 10 digits.'); return; }
+    A.busy = true; render();
+    try {
+      const body = { name: A.name, pincode: A.pincode, city: A.city, state: A.state, area: A.area, phone: A.phone, password: A.password };
+      if (A.lat !== null) { body.lat = A.lat; body.lng = A.lng; } else { body.location = A.location; }
+      const out = await api('addRegistration', body);
+      S.add = newAdd();
+      S.regFilter = 'pending';
+      toast(out.possibleDuplicate ? 'Added, but it may be a duplicate: check it before approving.' : 'Added to pending. Check it and press Approve.');
+      await load(true);
+    } catch (e) {
+      A.busy = false;
+      toast(e.message);
+      render();
+    }
   }
 
   function fact(label, value) {
