@@ -265,3 +265,11 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .field.pd span { font-size: 13px; color: var(--muted); }
 .field.pd input { height: 42px; min-width: 170px; color-scheme: dark; }
 .period-row .chips { margin-left: auto; }
+
+/* WhatsApp message language */
+.walang { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 12px; border-radius: 12px;
+  border: 1px solid rgba(37,211,102,0.45); color: #7BE3A4; }
+.walang select { height: 36px; border: none; border-radius: 8px; background: rgba(255,255,255,0.07); color: var(--text);
+  font: inherit; font-size: 14px; padding: 0 8px; cursor: pointer; color-scheme: dark; }
+.walang select:focus { outline: 2px solid var(--gold); }
+.mp-card .walang { align-self: flex-start; }

@@ -27,6 +27,7 @@
     phoneEdit: null, // {id, value, busy}: changing a masjid's number in the details panel
     season: loadSeason(), // Ramadan & Eid check: {on, from, to} (dates as yyyy-mm-dd), remembered on this computer
     seasonFilter: 'missing',
+    waLang: (() => { try { return localStorage.getItem('swWaLang') || 'en'; } catch (e) { return 'en'; } })(),
   };
   function isoDay(ms) {
     const d = new Date(ms);
@@ -307,18 +308,94 @@
     const d = String(p || '').replace(/\D/g, '').slice(-10);
     return d.length === 10 ? 'tel:+91' + d : null;
   }
+  // ---- WhatsApp messages, in the language picked above the list (the app's 7 languages)
+
+  const WA_LANGS = [['en', 'English'], ['ur', 'اردو  Urdu'], ['hi', 'हिन्दी  Hindi'], ['kn', 'ಕನ್ನಡ  Kannada'],
+    ['ml', 'മലയാളം  Malayalam'], ['ta', 'தமிழ்  Tamil'], ['te', 'తెలుగు  Telugu']];
+  const WA = {
+    en: {
+      never: (n) => `Assalamu alaikum. The prayer timings of ${n} in the Salah-e-Waqt app have not been updated since registration.`,
+      days: (n, d) => `Assalamu alaikum. The prayer timings of ${n} in the Salah-e-Waqt app were last updated ${d} days ago.`,
+      ask: 'Please check them and update if anything has changed, so every follower gets the right Azan time. JazakAllah khair.',
+      hello: (n) => `Assalamu alaikum. This is Salah-e-Waqt, about ${n}.`,
+      season: (n, items) => `Assalamu alaikum. Please update the ${items} of ${n} in the Salah-e-Waqt app, so every follower gets the right times. JazakAllah khair.`,
+      items: { ramadan: 'Ramadan timetable', taraweeh: 'Taraweeh timing', eid: 'Eid timing' }, and: ' and ', login: 'Moazzam login',
+    },
+    ur: {
+      never: (n) => `السلام علیکم۔ Salah-e-Waqt ایپ میں ${n} کے نماز کے اوقات رجسٹریشن کے بعد سے اپڈیٹ نہیں ہوئے ہیں۔`,
+      days: (n, d) => `السلام علیکم۔ Salah-e-Waqt ایپ میں ${n} کے نماز کے اوقات آخری بار ${d} دن پہلے اپڈیٹ ہوئے تھے۔`,
+      ask: 'براہِ کرم اوقات چیک کریں اور اگر کچھ بدلا ہو تو اپڈیٹ کر دیں، تاکہ ہر فالوور کو اذان کا صحیح وقت ملے۔ جزاک اللہ خیر۔',
+      hello: (n) => `السلام علیکم۔ یہ Salah-e-Waqt کی طرف سے ${n} کے بارے میں ہے۔`,
+      season: (n, items) => `السلام علیکم۔ براہِ کرم Salah-e-Waqt ایپ میں ${n} کے لیے ${items} اپڈیٹ کر دیں، تاکہ ہر فالوور کو صحیح وقت ملے۔ جزاک اللہ خیر۔`,
+      items: { ramadan: 'رمضان ٹائم ٹیبل', taraweeh: 'تراویح کا وقت', eid: 'عید کی نماز کا وقت' }, and: ' اور ', login: 'مؤذن لاگ ان',
+    },
+    hi: {
+      never: (n) => `अस्सलामु अलैकुम। Salah-e-Waqt ऐप में ${n} की नमाज़ की टाइमिंग रजिस्ट्रेशन के बाद से अपडेट नहीं हुई है।`,
+      days: (n, d) => `अस्सलामु अलैकुम। Salah-e-Waqt ऐप में ${n} की नमाज़ की टाइमिंग आख़िरी बार ${d} दिन पहले अपडेट हुई थी।`,
+      ask: 'कृपया टाइमिंग चेक करें और अगर कुछ बदला है तो अपडेट कर दें, ताकि हर फ़ॉलोअर को अज़ान का सही समय मिले। जज़ाकल्लाह ख़ैर।',
+      hello: (n) => `अस्सलामु अलैकुम। यह Salah-e-Waqt की तरफ़ से ${n} के बारे में है।`,
+      season: (n, items) => `अस्सलामु अलैकुम। कृपया Salah-e-Waqt ऐप में ${n} के लिए ${items} अपडेट कर दें, ताकि हर फ़ॉलोअर को सही समय मिले। जज़ाकल्लाह ख़ैर।`,
+      items: { ramadan: 'रमज़ान टाइम-टेबल', taraweeh: 'तरावीह की टाइमिंग', eid: 'ईद की नमाज़ की टाइमिंग' }, and: ' और ', login: 'मुअज्जिन लॉगिन',
+    },
+    kn: {
+      never: (n) => `ಅಸ್ಸಲಾಮು ಅಲೈಕುಮ್. Salah-e-Waqt ಆ್ಯಪ್‌ನಲ್ಲಿ ${n} – ನಮಾಝ್ ಸಮಯಗಳನ್ನು ನೋಂದಣಿಯ ನಂತರ ಇನ್ನೂ ಅಪ್‌ಡೇಟ್ ಮಾಡಿಲ್ಲ.`,
+      days: (n, d) => `ಅಸ್ಸಲಾಮು ಅಲೈಕುಮ್. Salah-e-Waqt ಆ್ಯಪ್‌ನಲ್ಲಿ ${n} – ನಮಾಝ್ ಸಮಯಗಳನ್ನು ಕೊನೆಯದಾಗಿ ${d} ದಿನಗಳ ಹಿಂದೆ ಅಪ್‌ಡೇಟ್ ಮಾಡಲಾಗಿದೆ.`,
+      ask: 'ದಯವಿಟ್ಟು ಸಮಯಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಏನಾದರೂ ಬದಲಾಗಿದ್ದರೆ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ. ಇದರಿಂದ ಪ್ರತಿಯೊಬ್ಬ ಫಾಲೋವರ್‌ಗೆ ಸರಿಯಾದ ಅಝಾನ್ ಸಮಯ ಸಿಗುತ್ತದೆ. ಜಝಾಕಲ್ಲಾಹು ಖೈರ್.',
+      hello: (n) => `ಅಸ್ಸಲಾಮು ಅಲೈಕುಮ್. ಇದು Salah-e-Waqt ಕಡೆಯಿಂದ, ${n} ಕುರಿತು.`,
+      season: (n, items) => `ಅಸ್ಸಲಾಮು ಅಲೈಕುಮ್. ದಯವಿಟ್ಟು Salah-e-Waqt ಆ್ಯಪ್‌ನಲ್ಲಿ ${n} – ${items} ಅಪ್‌ಡೇಟ್ ಮಾಡಿ. ಇದರಿಂದ ಪ್ರತಿಯೊಬ್ಬ ಫಾಲೋವರ್‌ಗೆ ಸರಿಯಾದ ಸಮಯ ಸಿಗುತ್ತದೆ. ಜಝಾಕಲ್ಲಾಹು ಖೈರ್.`,
+      items: { ramadan: 'ರಮಝಾನ್ ವೇಳಾಪಟ್ಟಿ', taraweeh: 'ತರಾವೀಹ್ ಸಮಯ', eid: 'ಈದ್ ನಮಾಝ್ ಸಮಯ' }, and: ' ಮತ್ತು ', login: 'ಮುಅಝ್ಝಿನ್ ಲಾಗಿನ್',
+    },
+    ml: {
+      never: (n) => `അസ്സലാമു അലൈക്കും. Salah-e-Waqt ആപ്പിൽ ${n} – നമസ്കാര സമയങ്ങൾ രജിസ്ട്രേഷനു ശേഷം ഇതുവരെ അപ്ഡേറ്റ് ചെയ്തിട്ടില്ല.`,
+      days: (n, d) => `അസ്സലാമു അലൈക്കും. Salah-e-Waqt ആപ്പിൽ ${n} – നമസ്കാര സമയങ്ങൾ അവസാനമായി അപ്ഡേറ്റ് ചെയ്തത് ${d} ദിവസം മുമ്പാണ്.`,
+      ask: 'ദയവായി സമയങ്ങൾ പരിശോധിച്ച്, എന്തെങ്കിലും മാറ്റമുണ്ടെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക. അപ്പോൾ എല്ലാ ഫോളോവേഴ്സിനും ശരിയായ ബാങ്ക് സമയം ലഭിക്കും. ജസാക്കല്ലാഹു ഖൈർ.',
+      hello: (n) => `അസ്സലാമു അലൈക്കും. ഇത് Salah-e-Waqt-ൽ നിന്നാണ്, ${n} സംബന്ധിച്ച്.`,
+      season: (n, items) => `അസ്സലാമു അലൈക്കും. ദയവായി Salah-e-Waqt ആപ്പിൽ ${n} – ${items} അപ്ഡേറ്റ് ചെയ്യുക. അപ്പോൾ എല്ലാ ഫോളോവേഴ്സിനും ശരിയായ സമയം ലഭിക്കും. ജസാക്കല്ലാഹു ഖൈർ.`,
+      items: { ramadan: 'റമദാൻ സമയപ്പട്ടിക', taraweeh: 'തറാവീഹ് സമയം', eid: 'പെരുന്നാൾ നമസ്കാര സമയം' }, and: ', ', login: 'മുഅദ്ദിൻ ലോഗിൻ',
+    },
+    ta: {
+      never: (n) => `அஸ்ஸலாமு அலைக்கும். Salah-e-Waqt செயலியில் ${n} – தொழுகை நேரங்கள் பதிவுக்குப் பிறகு இதுவரை புதுப்பிக்கப்படவில்லை.`,
+      days: (n, d) => `அஸ்ஸலாமு அலைக்கும். Salah-e-Waqt செயலியில் ${n} – தொழுகை நேரங்கள் கடைசியாக ${d} நாட்களுக்கு முன் புதுப்பிக்கப்பட்டன.`,
+      ask: 'தயவுசெய்து நேரங்களைச் சரிபார்த்து, ஏதேனும் மாறியிருந்தால் புதுப்பிக்கவும். அப்போதுதான் ஒவ்வொருவருக்கும் சரியான பாங்கு நேரம் கிடைக்கும். ஜஸாக்கல்லாஹு கைர்.',
+      hello: (n) => `அஸ்ஸலாமு அலைக்கும். இது Salah-e-Waqt-இலிருந்து, ${n} பற்றி.`,
+      season: (n, items) => `அஸ்ஸலாமு அலைக்கும். தயவுசெய்து Salah-e-Waqt செயலியில் ${n} – ${items} புதுப்பிக்கவும். அப்போதுதான் ஒவ்வொருவருக்கும் சரியான நேரம் கிடைக்கும். ஜஸாக்கல்லாஹு கைர்.`,
+      items: { ramadan: 'ரமழான் நேர அட்டவணை', taraweeh: 'தராவீஹ் நேரம்', eid: 'பெருநாள் தொழுகை நேரம்' }, and: ' மற்றும் ', login: 'முஅத்தின் உள்நுழைவு',
+    },
+    te: {
+      never: (n) => `అస్సలాము అలైకుమ్. Salah-e-Waqt యాప్‌లో ${n} – నమాజు సమయాలు రిజిస్ట్రేషన్ తర్వాత ఇప్పటివరకు అప్‌డేట్ కాలేదు.`,
+      days: (n, d) => `అస్సలాము అలైకుమ్. Salah-e-Waqt యాప్‌లో ${n} – నమాజు సమయాలు చివరిసారిగా ${d} రోజుల క్రితం అప్‌డేట్ అయ్యాయి.`,
+      ask: 'దయచేసి సమయాలను చెక్ చేసి, ఏదైనా మారితే అప్‌డేట్ చేయండి. అప్పుడు ప్రతి ఫాలోవర్‌కు సరైన అజాన్ సమయం అందుతుంది. జజాకల్లాహు ఖైర్.',
+      hello: (n) => `అస్సలాము అలైకుమ్. ఇది Salah-e-Waqt నుండి, ${n} గురించి.`,
+      season: (n, items) => `అస్సలాము అలైకుమ్. దయచేసి Salah-e-Waqt యాప్‌లో ${n} – ${items} అప్‌డేట్ చేయండి. అప్పుడు ప్రతి ఫాలోవర్‌కు సరైన సమయం అందుతుంది. జజాకల్లాహు ఖైర్.`,
+      items: { ramadan: 'రంజాన్ టైమ్‌టేబుల్', taraweeh: 'తరావీహ్ సమయం', eid: 'ఈద్ నమాజు సమయం' }, and: ' మరియు ', login: 'ముఅజ్జిన్ లాగిన్',
+    },
+  };
+  function wa() { return WA[S.waLang] || WA.en; }
+  function loginLine(t, m) { return '\n\n' + t.login + ': ' + m.id; }
   function reminderText(m, hl) {
-    const when = hl.kind === 'never' ? 'have not been updated since registration' : 'were last updated ' + agoText(hl).toLowerCase();
-    return 'Assalamu alaikum. The prayer timings of ' + m.name + ' in the Salah-e-Waqt app ' + when +
-      '. Please check them and update if anything has changed, so every follower gets the right Azan time. JazakAllah khair.\n\n' +
-      'Moazzam login: ' + m.id;
+    const t = wa();
+    return (hl.kind === 'never' ? t.never(m.name) : t.days(m.name, hl.days)) + ' ' + t.ask + loginLine(t, m);
   }
   // Message the WhatsApp buttons start with: the timing reminder when the
   // timings are out of date, otherwise a short greeting naming the masjid.
   function waText(m, hl) {
-    return hl.kind === 'green'
-      ? 'Assalamu alaikum. This is Salah-e-Waqt about ' + m.name + ' (Moazzam login: ' + m.id + ').'
-      : reminderText(m, hl);
+    const t = wa();
+    return hl.kind === 'green' ? t.hello(m.name) + loginLine(t, m) : reminderText(m, hl);
+  }
+  // Ramadan & Eid reminder listing only the missing items (keys of SEASON_ITEMS).
+  function seasonReminder(m, keys) {
+    const t = wa();
+    const names = keys.map((k) => t.items[k]);
+    const items = names.length > 1 ? names.slice(0, -1).join(', ') + t.and + names[names.length - 1] : names[0];
+    return t.season(m.name, items) + loginLine(t, m);
+  }
+  function waLangPicker() {
+    return h('label', { class: 'walang', title: 'Language of the WhatsApp messages' },
+      icon(I.wa), h('span', { class: 'sr-only' }, 'WhatsApp message language'),
+      h('select', {
+        'aria-label': 'WhatsApp message language',
+        onchange: (e) => { S.waLang = e.target.value; try { localStorage.setItem('swWaLang', S.waLang); } catch (x) { /* private mode */ } render(); },
+      }, WA_LANGS.map(([k, label]) => h('option', { value: k, selected: S.waLang === k ? true : null }, label))));
   }
   function openMasjid(id) {
     S.openMasjid = id;
@@ -348,6 +425,7 @@
           ? 'Which masjids updated their Ramadan timetable, Taraweeh and Eid timing in the dates you choose.'
           : 'Which masjids keep their timings up to date, and how to reach them. Click a masjid for all its details.')),
       h('div', { class: 'headbtns' },
+        waLangPicker(),
         h('button', {
           type: 'button', class: 'btn ' + (seasonOn ? 'btn-season on' : 'btn-line'), 'aria-pressed': seasonOn ? 'true' : 'false',
           onclick: () => { S.season.on = !S.season.on; saveSeason(); render(); },
@@ -444,18 +522,14 @@
     if (value) return { kind: 'amber', text: 'Set earlier', at: null, value };
     return { kind: 'red', text: 'Not set', at: null, value: '' };
   }
-  function seasonReminder(m, missing) {
-    return 'Assalamu alaikum. Please update the ' + missing.join(', ').replace(/, ([^,]*)$/, ' and $1').toLowerCase() +
-      ' of ' + m.name + ' in the Salah-e-Waqt app, so every follower gets the right times. JazakAllah khair.\n\n' +
-      'Moazzam login: ' + m.id;
-  }
 
   function seasonView(d, head) {
     const all = d.masjids.map((m) => {
       const st = {};
       SEASON_ITEMS.forEach(([k]) => { st[k] = seasonState(m, k); });
-      const missing = SEASON_ITEMS.filter(([k]) => st[k].kind !== 'green').map(([, label]) => label);
-      return { m, st, missing };
+      const missingKeys = SEASON_ITEMS.filter(([k]) => st[k].kind !== 'green').map(([k]) => k);
+      const missing = SEASON_ITEMS.filter(([k]) => missingKeys.includes(k)).map(([, label]) => label);
+      return { m, st, missing, missingKeys };
     }).sort((a, b) => b.missing.length - a.missing.length || b.m.total - a.m.total);
     const done = (k) => all.filter((x) => x.st[k].kind === 'green').length;
     const total = all.length;
@@ -509,7 +583,7 @@
     const shown = all.filter((x) => f === 'all' || (f === 'missing' && x.missing.length) || (f === 'done' && !x.missing.length)
       || (['ramadan', 'taraweeh', 'eid'].includes(f) && x.st[f].kind !== 'green'));
     const cell = (s) => h('td', null, h('span', { class: 'chip k-' + s.kind }, h('i'), s.text), s.value ? h('small', null, s.value) : null);
-    const rows = shown.map(({ m, st, missing }) => {
+    const rows = shown.map(({ m, st, missing, missingKeys }) => {
       const tel = telLink(m.phone);
       return h('tr', { 'data-s': [m.name, m.area, m.id, m.phone, m.pincode].join(' ').toLowerCase() },
         h('td', null, h('button', { type: 'button', class: 'mname', 'data-open': m.id, onclick: () => openMasjid(m.id) }, m.name),
@@ -517,7 +591,7 @@
         cell(st.ramadan), cell(st.taraweeh), cell(st.eid),
         h('td', null, h('div', { class: 'reach' },
           tel ? h('a', { class: 'ibtn', href: tel, 'aria-label': 'Call ' + m.name }, icon(I.phone)) : null,
-          m.phone && missing.length ? h('a', { class: 'ibtn wa', href: waLink(m.phone, seasonReminder(m, missing)), target: '_blank', rel: 'noopener',
+          m.phone && missing.length ? h('a', { class: 'ibtn wa', href: waLink(m.phone, seasonReminder(m, missingKeys)), target: '_blank', rel: 'noopener',
             'aria-label': 'Send ' + m.name + ' a WhatsApp reminder', title: 'WhatsApp reminder for: ' + missing.join(', ') }, icon(I.wa)) : null,
           h('button', { type: 'button', class: 'ibtn gold', onclick: () => openMasjid(m.id), 'aria-label': 'Details of ' + m.name }, icon(I.chev)))));
     });
@@ -572,6 +646,7 @@
             h('div', { class: 'mp-two' },
               tel ? h('a', { class: 'btn btn-line', href: tel }, icon(I.phone), 'Call') : null,
               h('a', { class: 'btn btn-wa', href: waLink(m.phone, waText(m, hl)), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp')),
+            waLangPicker(),
             hl.kind !== 'green' ? h('a', { class: 'btn btn-gold mp-remind', href: waLink(m.phone, reminderText(m, hl)), target: '_blank', rel: 'noopener' },
               icon(I.bell), 'Send timing reminder on WhatsApp') : null]
           : h('p', { class: 'meta' }, m.phoneByAdmin ? 'The number was removed.' : 'No phone number was saved for this masjid.'),
