@@ -254,3 +254,14 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 /* Change number in the masjid panel */
 .mp-editphone { align-self: flex-start; padding-left: 0; color: var(--gold-text); }
 .field.pe .actions { justify-content: flex-end; }
+
+/* Ramadan & Eid check */
+.headbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-season { background: rgba(212,175,55,0.16); border-color: var(--gold); color: var(--gold-text); font-weight: 600; }
+.card.period { display: flex; flex-direction: column; gap: 10px; }
+.card.period .lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold-text); }
+.period-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.field.pd { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.field.pd span { font-size: 13px; color: var(--muted); }
+.field.pd input { height: 42px; min-width: 170px; color-scheme: dark; }
+.period-row .chips { margin-left: auto; }

@@ -25,7 +25,26 @@
     openMasjid: null, // masjid id whose details panel is open
     add: newAdd(), // "Add masjid" form on the Registrations page
     phoneEdit: null, // {id, value, busy}: changing a masjid's number in the details panel
+    season: loadSeason(), // Ramadan & Eid check: {on, from, to} (dates as yyyy-mm-dd), remembered on this computer
+    seasonFilter: 'missing',
   };
+  function isoDay(ms) {
+    const d = new Date(ms);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function loadSeason() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem('swSeasonCheck') || 'null'); } catch (e) { s = null; }
+    const ok = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    return {
+      on: !!(s && s.on),
+      from: s && ok(s.from) ? s.from : isoDay(Date.now() - 60 * 86400000),
+      to: s && ok(s.to) ? s.to : isoDay(Date.now()),
+    };
+  }
+  function saveSeason() {
+    try { localStorage.setItem('swSeasonCheck', JSON.stringify(S.season)); } catch (e) { /* private mode */ }
+  }
   function newAdd() {
     return { open: false, name: '', pincode: '', city: '', state: '', area: '', areas: [], location: '', lat: null, lng: null,
       phone: '', password: '', busy: false, pinBusy: false, pinNote: '' };
@@ -89,6 +108,7 @@
     grid: '<rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path>',
     chev: '<path d="M9 6l6 6-6 6"></path>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path>',
     close: '<path d="M6 6l12 12M18 6L6 18"></path>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path>',
     search: '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>',
@@ -314,10 +334,19 @@
     const counts = { all: all.length, attention: all.length - n('green'), green: n('green'), never: n('never') };
     const f = S.dashFilter;
     const setF = (k) => () => { S.dashFilter = k; render(); };
+    const seasonOn = S.season.on;
     const head = h('div', { class: 'head' },
-      h('div', null, h('h1', null, 'Masjid dashboard'),
-        h('p', { class: 'lead' }, 'Which masjids keep their timings up to date, and how to reach them. Click a masjid for all its details.')),
-      refreshBtn());
+      h('div', null, h('h1', null, seasonOn ? 'Ramadan & Eid check' : 'Masjid dashboard'),
+        h('p', { class: 'lead' }, seasonOn
+          ? 'Which masjids updated their Ramadan timetable, Taraweeh and Eid timing in the dates you choose.'
+          : 'Which masjids keep their timings up to date, and how to reach them. Click a masjid for all its details.')),
+      h('div', { class: 'headbtns' },
+        h('button', {
+          type: 'button', class: 'btn ' + (seasonOn ? 'btn-season on' : 'btn-line'), 'aria-pressed': seasonOn ? 'true' : 'false',
+          onclick: () => { S.season.on = !S.season.on; saveSeason(); render(); },
+        }, icon(I.moon), seasonOn ? 'Ramadan & Eid check: On' : 'Ramadan & Eid check'),
+        refreshBtn()));
+    if (seasonOn) return seasonView(d, head);
     const card = (label, value, sub, color, key) => h('button', {
       type: 'button', class: 'dstat' + (f === key ? ' on' : ''), style: '--c:' + color, onclick: setF(key),
     }, h('span', { class: 'l' }, h('i'), label), h('strong', null, value), h('small', null, sub));
@@ -362,6 +391,140 @@
     return [head, stats, tools, table, legend];
   }
 
+  // ---- Ramadan & Eid check (shown on the dashboard when switched on)
+
+  const SEASON_ITEMS = [
+    ['ramadan', 'Ramadan timetable'],
+    ['taraweeh', 'Taraweeh timing'],
+    ['eid', 'Eid timing'],
+  ];
+  function time12(t) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+    if (!m) return String(t || '');
+    const hr = Number(m[1]);
+    return ((hr % 12) || 12) + ':' + m[2] + (hr < 12 ? ' AM' : ' PM');
+  }
+  function dayText(iso, withYear) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+      .toLocaleDateString('en-IN', withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+  }
+  // What the masjid has saved now, in words.
+  function seasonValue(m, key) {
+    if (key === 'ramadan') return m.ramadanYear ? 'Timetable for ' + m.ramadanYear + ' AH' : '';
+    if (key === 'taraweeh') {
+      const t = m.taraweeh;
+      if (!t) return '';
+      return [time12(t.time), t.start && t.end ? dayText(t.start) + ' – ' + dayText(t.end, true) : ''].filter(Boolean).join(' · ');
+    }
+    const e = m.eid;
+    if (!e) return '';
+    const tm = /T(\d{2}:\d{2})/.exec(e.at || '');
+    return [e.name, e.at ? dayText(e.at, true) + (tm ? ', ' + time12(tm[1]) : '') : ''].filter(Boolean).join(' · ');
+  }
+  // green = updated within the chosen dates; amber = saved, but not in those
+  // dates (or before Taraweeh/Eid changes were recorded); red = never set.
+  function seasonState(m, key) {
+    const at = key === 'ramadan' ? m.ramadanAt : key === 'taraweeh' ? m.taraweehAt : m.eidAt;
+    const value = seasonValue(m, key);
+    const from = new Date(S.season.from + 'T00:00:00').getTime();
+    const to = new Date(S.season.to + 'T23:59:59').getTime();
+    if (at && at >= from && at <= to) return { kind: 'green', text: 'Updated ' + dateText(at), at, value };
+    if (at) return { kind: 'amber', text: 'Last updated ' + dateText(at), at, value };
+    if (value) return { kind: 'amber', text: 'Set earlier', at: null, value };
+    return { kind: 'red', text: 'Not set', at: null, value: '' };
+  }
+  function seasonReminder(m, missing) {
+    return 'Assalamu alaikum. Please update the ' + missing.join(', ').replace(/, ([^,]*)$/, ' and $1').toLowerCase() +
+      ' of ' + m.name + ' in the Salah-e-Waqt app, so every follower gets the right times. JazakAllah khair.\n\n' +
+      'Moazzam login: ' + m.id;
+  }
+
+  function seasonView(d, head) {
+    const all = d.masjids.map((m) => {
+      const st = {};
+      SEASON_ITEMS.forEach(([k]) => { st[k] = seasonState(m, k); });
+      const missing = SEASON_ITEMS.filter(([k]) => st[k].kind !== 'green').map(([, label]) => label);
+      return { m, st, missing };
+    }).sort((a, b) => b.missing.length - a.missing.length || b.m.total - a.m.total);
+    const done = (k) => all.filter((x) => x.st[k].kind === 'green').length;
+    const total = all.length;
+    const allDone = all.filter((x) => !x.missing.length).length;
+    const f = S.seasonFilter;
+    const setF = (k) => () => { S.seasonFilter = k; render(); };
+
+    const setRange = (from, to) => {
+      if (from > to) [from, to] = [to, from];
+      S.season.from = from; S.season.to = to; saveSeason(); render();
+    };
+    const dateIn = (id, value, onPick) => h('input', {
+      id, type: 'date', value, max: isoDay(Date.now() + 400 * DAY), required: true,
+      onchange: (e) => { if (e.target.value) onPick(e.target.value); },
+    });
+    const preset = (days, label) => {
+      const from = isoDay(Date.now() - days * DAY), to = isoDay(Date.now());
+      return h('button', { type: 'button', class: 'chip-btn' + (S.season.from === from && S.season.to === to ? ' on' : ''),
+        onclick: () => setRange(from, to) }, label);
+    };
+    const period = h('div', { class: 'card period' },
+      h('span', { class: 'lbl' }, 'Count updates made between'),
+      h('div', { class: 'period-row' },
+        h('label', { class: 'field pd' }, h('span', null, 'From'), dateIn('season-from', S.season.from, (v) => setRange(v, S.season.to))),
+        h('label', { class: 'field pd' }, h('span', null, 'To'), dateIn('season-to', S.season.to, (v) => setRange(S.season.from, v))),
+        h('div', { class: 'chips' }, preset(30, 'Last 30 days'), preset(60, 'Last 60 days'), preset(90, 'Last 90 days'))));
+
+    const card = (label, value, sub, color, key) => h('button', {
+      type: 'button', class: 'dstat' + (f === key ? ' on' : ''), style: '--c:' + color, onclick: setF(key),
+    }, h('span', { class: 'l' }, h('i'), label), h('strong', null, value), h('small', null, sub));
+    const stats = h('div', { class: 'dstats' },
+      card('Ramadan timetable', done('ramadan') + ' of ' + total, 'updated in these dates · click to see who hasn\'t', 'var(--gold-text)', 'ramadan'),
+      card('Taraweeh timing', done('taraweeh') + ' of ' + total, 'updated in these dates · click to see who hasn\'t', 'var(--gold-text)', 'taraweeh'),
+      card('Eid timing', done('eid') + ' of ' + total, 'updated in these dates · click to see who hasn\'t', 'var(--gold-text)', 'eid'),
+      card('All three done', allDone, total - allDone + ' masjids still missing something', 'var(--green)', 'done'));
+
+    const counts = { missing: total - allDone, all: total, done: allDone, ramadan: total - done('ramadan'), taraweeh: total - done('taraweeh'), eid: total - done('eid') };
+    const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filter masjids' },
+      [['missing', 'Missing something'], ['all', 'All'], ['done', 'All three done'],
+        ['ramadan', 'No Ramadan'], ['taraweeh', 'No Taraweeh'], ['eid', 'No Eid']].map(([k, label]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': f === k ? 'true' : 'false', onclick: setF(k) }, label + ' · ' + counts[k])));
+    const search = h('input', {
+      id: 'season-search', type: 'search', placeholder: 'Search masjid, area, ID or phone', 'aria-label': 'Search masjids',
+      oninput: (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('#season-rows tr').forEach((tr) => { tr.hidden = !!q && !tr.dataset.s.includes(q); });
+      },
+    });
+    const tools = h('div', { class: 'dtools' }, tabs, h('label', { class: 'dsearch' }, icon(I.search), search));
+
+    const shown = all.filter((x) => f === 'all' || (f === 'missing' && x.missing.length) || (f === 'done' && !x.missing.length)
+      || (['ramadan', 'taraweeh', 'eid'].includes(f) && x.st[f].kind !== 'green'));
+    const cell = (s) => h('td', null, h('span', { class: 'chip k-' + s.kind }, h('i'), s.text), s.value ? h('small', null, s.value) : null);
+    const rows = shown.map(({ m, st, missing }) => {
+      const tel = telLink(m.phone);
+      return h('tr', { 'data-s': [m.name, m.area, m.id, m.phone, m.pincode].join(' ').toLowerCase() },
+        h('td', null, h('button', { type: 'button', class: 'mname', 'data-open': m.id, onclick: () => openMasjid(m.id) }, m.name),
+          h('small', null, [m.area, m.id].filter(Boolean).join(' · '))),
+        cell(st.ramadan), cell(st.taraweeh), cell(st.eid),
+        h('td', null, h('div', { class: 'reach' },
+          tel ? h('a', { class: 'ibtn', href: tel, 'aria-label': 'Call ' + m.name }, icon(I.phone)) : null,
+          m.phone && missing.length ? h('a', { class: 'ibtn wa', href: waLink(m.phone, seasonReminder(m, missing)), target: '_blank', rel: 'noopener',
+            'aria-label': 'Send ' + m.name + ' a WhatsApp reminder', title: 'WhatsApp reminder for: ' + missing.join(', ') }, icon(I.wa)) : null,
+          h('button', { type: 'button', class: 'ibtn gold', onclick: () => openMasjid(m.id), 'aria-label': 'Details of ' + m.name }, icon(I.chev)))));
+    });
+    const table = shown.length ? h('div', { class: 'tablebox', style: 'flex:none' }, h('table', { class: 'dtable' },
+      h('thead', null, h('tr', null,
+        h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col' }, 'Ramadan timetable'), h('th', { scope: 'col' }, 'Taraweeh'),
+        h('th', { scope: 'col' }, 'Eid'), h('th', { scope: 'col', class: 'n' }, 'Reach out'))),
+      h('tbody', { id: 'season-rows' }, rows)))
+      : h('div', { class: 'empty' }, f === 'done' ? 'No masjid has updated all three in these dates yet.' : 'Every masjid here is up to date for these dates.');
+    const legend = h('p', { class: 'meta' },
+      'Green: updated between ' + dayText(S.season.from, true) + ' and ' + dayText(S.season.to, true) + ' · Amber: saved, but not in these dates · Red: never set. ' +
+      'Taraweeh and Eid changes are recorded from 7 December 2026; "Set earlier" means a timing saved before that, so check its date. ' +
+      'The WhatsApp button sends a reminder that lists only what is missing.');
+    return [head, period, stats, tools, table, legend];
+  }
+
   function masjidPanel(m) {
     const hl = health(m);
     const tel = telLink(m.phone);
@@ -377,7 +540,11 @@
       ['Registered on', m.registeredAt ? dateText(m.registeredAt) : 'Before online registration'],
       ['Moazzam login', m.id],
       ['Azan sound', azan],
-      ['Ramadan timetable', m.ramadanSet ? 'Uploaded' : 'Not uploaded'],
+      ...SEASON_ITEMS.map(([k, label]) => {
+        const v = seasonValue(m, k);
+        const at = k === 'ramadan' ? m.ramadanAt : k === 'taraweeh' ? m.taraweehAt : m.eidAt;
+        return [label, v ? v + (at ? ' (saved ' + dateText(at) + ')' : '') : (k === 'ramadan' && m.ramadanSet ? 'Uploaded' : 'Not set')];
+      }),
     ];
     const history = m.history.length
       ? m.history.map((x) => h('li', null, h('span', null, when(x.at)),
