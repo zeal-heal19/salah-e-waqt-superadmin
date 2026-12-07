@@ -313,6 +313,13 @@
       '. Please check them and update if anything has changed, so every follower gets the right Azan time. JazakAllah khair.\n\n' +
       'Moazzam login: ' + m.id;
   }
+  // Message the WhatsApp buttons start with: the timing reminder when the
+  // timings are out of date, otherwise a short greeting naming the masjid.
+  function waText(m, hl) {
+    return hl.kind === 'green'
+      ? 'Assalamu alaikum. This is Salah-e-Waqt about ' + m.name + ' (Moazzam login: ' + m.id + ').'
+      : reminderText(m, hl);
+  }
   function openMasjid(id) {
     S.openMasjid = id;
     render();
@@ -378,7 +385,9 @@
           m.phone ? h('small', null, m.phoneVerified ? 'Verified at registration' : 'From registration') : null),
         h('td', null, h('div', { class: 'reach' },
           tel ? h('a', { class: 'ibtn', href: tel, 'aria-label': 'Call ' + m.name }, icon(I.phone)) : null,
-          m.phone ? h('a', { class: 'ibtn wa', href: waLink(m.phone, ''), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp ' + m.name }, icon(I.wa)) : null,
+          m.phone ? h('a', { class: 'ibtn wa', href: waLink(m.phone, waText(m, hl)), target: '_blank', rel: 'noopener',
+            'aria-label': (hl.kind === 'green' ? 'WhatsApp ' : 'Send a timing reminder on WhatsApp to ') + m.name,
+            title: hl.kind === 'green' ? 'WhatsApp' : 'WhatsApp timing reminder' }, icon(I.wa)) : null,
           h('button', { type: 'button', class: 'ibtn gold', onclick: () => openMasjid(m.id), 'aria-label': 'Details of ' + m.name }, icon(I.chev)))));
     });
     const table = shown.length ? h('div', { class: 'tablebox', style: 'flex:none' }, h('table', { class: 'dtable' },
@@ -562,7 +571,7 @@
             h('span', { class: 'meta' }, m.phoneByAdmin ? 'Added by admin (not verified by OTP)' : m.phoneVerified ? 'Number verified by OTP at registration' : 'Number from registration'),
             h('div', { class: 'mp-two' },
               tel ? h('a', { class: 'btn btn-line', href: tel }, icon(I.phone), 'Call') : null,
-              h('a', { class: 'btn btn-wa', href: waLink(m.phone, ''), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp')),
+              h('a', { class: 'btn btn-wa', href: waLink(m.phone, waText(m, hl)), target: '_blank', rel: 'noopener' }, icon(I.wa), 'WhatsApp')),
             hl.kind !== 'green' ? h('a', { class: 'btn btn-gold mp-remind', href: waLink(m.phone, reminderText(m, hl)), target: '_blank', rel: 'noopener' },
               icon(I.bell), 'Send timing reminder on WhatsApp') : null]
           : h('p', { class: 'meta' }, m.phoneByAdmin ? 'The number was removed.' : 'No phone number was saved for this masjid.'),
