@@ -273,3 +273,17 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
   font: inherit; font-size: 14px; padding: 0 8px; cursor: pointer; color-scheme: dark; }
 .walang select:focus { outline: 2px solid var(--gold); }
 .mp-card .walang { align-self: flex-start; }
+
+/* Sponsor pamphlet */
+.pamph { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; border: 1.5px solid rgba(212,175,55,0.6); background: rgba(212,175,55,0.06); }
+.pamph-head { display: flex; flex-direction: column; gap: 2px; }
+.pamph-head .title { font-weight: 700; color: var(--gold-text); }
+.pamph-slots { display: flex; flex-wrap: wrap; gap: 16px; }
+.pslot { width: 170px; display: flex; flex-direction: column; gap: 8px; }
+.pslot img { width: 170px; height: 226px; object-fit: contain; background: #000; border-radius: 10px; }
+.pslot .drop { min-height: 226px; }
+.pslot-btns { display: flex; gap: 4px; }
+.pslot-btns .btn { height: 38px; padding: 0 12px; font-size: 13px; }
+.plink { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,0.25); }
+.plink .grow { flex: 1 1 220px; display: flex; flex-direction: column; min-width: 0; }
+.plink .meta { overflow-wrap: anywhere; }

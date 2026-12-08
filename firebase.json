@@ -30,6 +30,15 @@
           }
         ]
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/p/**",
+        "function": {
+          "functionId": "pamphletPage",
+          "region": "us-central1"
+        }
+      }
     ]
   }
 }

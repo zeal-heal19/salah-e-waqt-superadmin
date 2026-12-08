@@ -52,7 +52,7 @@
   }
   function newPromo() {
     return { title: '', body: '', link: PLAY_STORE, location: '', whatsapp: '', main: '', sponsored: false, days: 7,
-      image: null, chosen: new Set(), sending: false, result: null };
+      image: null, pamphlet: [null, null], chosen: new Set(), sending: false, result: null };
   }
   const audio = new Audio();
   let playingKey = null;
@@ -1147,6 +1147,15 @@
     });
   }
 
+  function pamphletLink(url) {
+    return h('div', { class: 'plink' },
+      h('div', { class: 'grow' }, h('span', { class: 'title' }, 'Pamphlet page'), h('span', { class: 'meta' }, url.replace(/^https:\/\//, ''))),
+      h('a', { class: 'btn btn-line', href: url, target: '_blank', rel: 'noopener' }, 'Open'),
+      h('button', { class: 'btn btn-line', type: 'button', onclick: async () => {
+        try { await navigator.clipboard.writeText(url); toast('Link copied.'); } catch (e) { prompt('Copy the link:', url); }
+      } }, 'Copy link'));
+  }
+
   function promoView(d) {
     const P = S.promo;
     const head = h('div', { class: 'head' },
@@ -1161,6 +1170,7 @@
         r.failed.length ? h('p', { class: 'meta', style: 'margin:0' }, 'Could not send to: ' + r.failed.join(', ')) : null,
         h('p', { class: 'meta', style: 'margin:0' }, 'Phones that are offline get it when they come back online.'),
         r.offerId ? h('p', { class: 'meta', style: 'margin:0' }, 'It stays in the app\'s Local offers for ' + r.days + ' day' + (r.days === 1 ? '' : 's') + '. Remove it any time under Active offers.') : null,
+        r.pamphletUrl ? pamphletLink(r.pamphletUrl) : null,
         h('div', { class: 'actions' },
           h('button', { class: 'btn btn-line', type: 'button', onclick: () => { S.promo = newPromo(); render(); } }, 'Send another')))];
     }
@@ -1186,7 +1196,7 @@
       oninput: (e) => { P.whatsapp = e.target.value.replace(/\D/g, ''); renderMain(); } });
     const mainBox = h('div', { class: 'field' });
     function renderMain() {
-      const given = [['location', 'Location', P.location], ['whatsapp', 'WhatsApp', P.whatsapp], ['website', 'Website / link', P.link]]
+      const given = [['location', 'Location', P.location], ['whatsapp', 'WhatsApp', P.whatsapp], ['website', hasPamphlet() ? 'Website (pamphlet)' : 'Website / link', P.link || hasPamphlet()]]
         .filter((x) => x[2]);
       mainBox.replaceChildren();
       if (given.length < 2) { P.main = ''; return; }
@@ -1227,6 +1237,35 @@
       fileIn);
 
     // Masjid picker
+    // Sponsor pamphlet: up to 2 photos (front, back). Its page on the
+    // website becomes the offer's Website button (opens in the browser).
+    function hasPamphlet() { return P.sponsored && P.pamphlet.some(Boolean); }
+    const slot = (i, label) => {
+      const pg = P.pamphlet[i];
+      const id = 'pp' + i;
+      const input = h('input', { id, type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr-only',
+        onchange: async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          try { P.pamphlet[i] = await readImage(f); } catch (ex) { toast(ex.message); }
+          render();
+        } });
+      return h('div', { class: 'pslot' },
+        h('span', { class: 'lbl' }, label),
+        pg ? h('img', { src: pg.url, alt: label + ': ' + pg.name })
+          : h('label', { for: id, class: 'drop' }, icon(I.image, 24), h('span', null, 'Add photo')),
+        input,
+        pg ? h('div', { class: 'pslot-btns' },
+          h('label', { for: id, class: 'btn btn-line' }, 'Change'),
+          h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { P.pamphlet[i] = null; render(); } }, 'Remove')) : null);
+    };
+    const pamphletBox = P.sponsored ? h('div', { class: 'pamph' },
+      h('div', { class: 'pamph-head' }, h('span', { class: 'title' }, 'Sponsor pamphlet (optional)'),
+        h('span', { class: 'meta' }, 'Photos only (JPG or PNG): page 1, and page 2 if there is a back. The app\'s Website button opens them full screen in the phone\'s browser; people scroll or tap Next for page 2.')),
+      h('div', { class: 'pamph-slots' }, slot(0, 'Page 1 · front'), slot(1, 'Page 2 · back')),
+      hasPamphlet() ? h('p', { class: 'meta', style: 'margin:0' }, 'The pamphlet link is made when you press Send and replaces the Website link below. ' +
+        'If the business has its own website, it shows as a button on the pamphlet page. The page ends with the offer.') : null) : null;
+
     const ms = d.masjids.slice().sort((a, b) => a.name.localeCompare(b.name));
     const allOn = ms.length > 0 && ms.every((m) => P.chosen.has(m.id));
     const reach = ms.filter((m) => P.chosen.has(m.id)).reduce((n, m) => n + m.total, 0);
@@ -1265,13 +1304,14 @@
       try {
         const img = P.image && P.sponsored ? await stampAd(P.image) : P.image;
         const out = await api('sendPromo', {
-          title: P.title.trim(), body: P.body.trim(), website: P.link || '',
+          title: P.title.trim(), body: P.body.trim(), website: hasPamphlet() && P.link === PLAY_STORE ? '' : (P.link || ''),
           location: P.location || '', whatsapp: P.whatsapp || '', primary: P.main || '',
           sponsored: P.sponsored, showDays: P.days,
           all, mosqueIds: all ? [] : [...P.chosen],
           imageBase64: img ? img.base64 : null, imageType: img ? img.type : null,
+          pamphlet: P.sponsored ? P.pamphlet.filter(Boolean).map((x) => ({ base64: x.base64, type: x.type })) : [],
         });
-        P.result = { sent: out.sent, failed: out.failed || [], offerId: out.offerId || null, days: P.sponsored ? P.days : 0 };
+        P.result = { sent: out.sent, failed: out.failed || [], offerId: out.offerId || null, days: P.sponsored ? P.days : 0, pamphletUrl: out.pamphletUrl || null };
         S.offers = null; // reload the Active offers list
       } catch (e) {
         toast(e.message);
@@ -1285,11 +1325,12 @@
       h('div', { class: 'field' }, h('label', { for: 'pt' }, P.sponsored ? 'Business name' : 'Title'), title),
       h('div', { class: 'field' }, h('label', { for: 'pb' }, 'Message'), body),
       imageBox,
+      pamphletBox,
       h('fieldset', { class: 'picker' }, h('legend', null, 'Buttons in the app (all optional)'),
         h('div', { class: 'field' }, h('label', { for: 'ploc' }, 'Location (Google Maps link)'), loc),
         h('div', { class: 'field' }, h('label', { for: 'pwa' }, 'WhatsApp number'), wa,
           h('small', { class: 'meta' }, 'Opens WhatsApp with "Assalamu Alaikum, I saw your offer on Salah-e-Waqt." typed.')),
-        h('div', { class: 'field' }, h('label', { for: 'pl' }, 'Website / other link'), link),
+        h('div', { class: 'field' }, h('label', { for: 'pl' }, hasPamphlet() ? 'Business\'s own website (shown on the pamphlet page)' : 'Website / other link'), link),
         mainBox),
       picker,
       h('div', { class: 'sendbar' }, summary, sendBtn));
@@ -1363,7 +1404,8 @@
       S.offers.map((o) => h('div', { class: 'pick' },
         o.imageUrl ? h('img', { src: o.imageUrl, alt: '', style: 'width:44px;height:56px;object-fit:cover;border-radius:6px;flex:none' }) : null,
         h('span', { class: 'grow' }, h('span', { class: 'title' }, o.business),
-          h('span', { class: 'meta' }, (o.all ? 'All masjids' : o.masjids + ' masjid' + (o.masjids === 1 ? '' : 's')) + ' · until ' + when(o.showUntil))),
+          h('span', { class: 'meta' }, (o.all ? 'All masjids' : o.masjids + ' masjid' + (o.masjids === 1 ? '' : 's')) + ' · until ' + when(o.showUntil)),
+          o.pamphletUrl ? h('a', { class: 'meta', href: o.pamphletUrl, target: '_blank', rel: 'noopener' }, 'Pamphlet page') : null),
         h('button', { class: 'btn btn-line', type: 'button', onclick: () => remove(o) }, 'Remove'))));
   }
 
