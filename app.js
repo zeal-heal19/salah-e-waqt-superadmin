@@ -1393,8 +1393,13 @@
       return h('section', { class: 'card' }, h('h2', null, 'Active offers'), h('p', { class: 'meta' }, 'Loading…'));
     }
     async function remove(o) {
-      if (!confirm('Remove "' + o.business + '" from the app\'s Local offers now?')) return;
-      try { await api('removeOffer', { id: o.id }); S.offers = S.offers.filter((x) => x.id !== o.id); toast('Removed.'); }
+      if (!confirm('Remove "' + o.business + '" from the app\'s Local offers now?' +
+        (o.pamphletUrl ? '\n\nIts pamphlet page and pamphlet photos are deleted too.' : ''))) return;
+      try {
+        const out = await api('removeOffer', { id: o.id });
+        S.offers = S.offers.filter((x) => x.id !== o.id);
+        toast(out.pamphletDeleted ? 'Removed, with its pamphlet.' : 'Removed.');
+      }
       catch (e) { toast(e.message); }
       render();
     }
