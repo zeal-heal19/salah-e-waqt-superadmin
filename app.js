@@ -252,7 +252,7 @@
       count === null || count === undefined ? null : h('span', { class: 'count' + (count > 0 ? ' warn' : '') }, count));
     const side = h('nav', { class: 'side', 'aria-label': 'Admin sections' },
       h('div', { class: 'brand' }, h('span', { class: 'i' }, icon(I.shield)), 'Salah-e-Waqt Admin'),
-      navWarn('dashboard', 'Masjid dashboard', I.grid, d ? d.masjids.map(health).filter((x) => x.kind !== 'green').length : null),
+      navWarn('dashboard', 'Masjid dashboard', I.grid, d ? d.masjids.filter((m) => !m.isTest).map(health).filter((x) => x.kind !== 'green').length : null),
       nav('azan', 'Azan approvals', I.music, d ? d.azans.length : null),
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
       nav('subscribers', 'Subscribers', I.people, null),
@@ -414,8 +414,9 @@
   function dashboardView(d) {
     const all = d.masjids.map((m) => ({ m, hl: health(m) }))
       .sort((a, b) => (b.hl.days === null ? 1e9 : b.hl.days) - (a.hl.days === null ? 1e9 : a.hl.days) || b.m.total - a.m.total);
-    const n = (k) => all.filter((x) => x.hl.kind === k).length;
-    const counts = { all: all.length, attention: all.length - n('green'), green: n('green'), never: n('never') };
+    const realAll = all.filter((x) => !x.m.isTest);
+    const n = (k) => realAll.filter((x) => x.hl.kind === k).length;
+    const counts = { all: all.length, attention: realAll.length - n('green'), green: n('green'), never: n('never') };
     const f = S.dashFilter;
     const setF = (k) => () => { S.dashFilter = k; render(); };
     const seasonOn = S.season.on;
@@ -436,7 +437,7 @@
       type: 'button', class: 'dstat' + (f === key ? ' on' : ''), style: '--c:' + color, onclick: setF(key),
     }, h('span', { class: 'l' }, h('i'), label), h('strong', null, value), h('small', null, sub));
     const stats = h('div', { class: 'dstats' },
-      card('All masjids', counts.all, 'registered in the app', 'var(--gold-text)', 'all'),
+      card('All masjids', realAll.length, 'registered in the app' + (all.length > realAll.length ? ' (test masjids not counted)' : ''), 'var(--gold-text)', 'all'),
       card('Up to date', counts.green, 'updated in the last 14 days', 'var(--green)', 'green'),
       card('Check soon', n('amber'), 'no update for 15 to 30 days', 'var(--amber)', 'attention'),
       card('Not updating', n('red') + n('never'), 'over 30 days, or never', 'var(--red)', 'attention'));
@@ -451,14 +452,15 @@
       },
     });
     const tools = h('div', { class: 'dtools' }, tabs, h('label', { class: 'dsearch' }, icon(I.search), search));
-    const shown = all.filter(({ hl }) => f === 'all' || (f === 'attention' && hl.kind !== 'green') || (f === 'green' && hl.kind === 'green') || (f === 'never' && hl.kind === 'never'));
+    const shown = all.filter(({ m, hl }) => f === 'all' || (!m.isTest && ((f === 'attention' && hl.kind !== 'green') || (f === 'green' && hl.kind === 'green') || (f === 'never' && hl.kind === 'never'))));
     const rows = shown.map(({ m, hl }) => {
       const tel = telLink(m.phone);
       return h('tr', { class: 'k-' + hl.kind, 'data-s': [m.name, m.area, m.id, m.phone, m.pincode].join(' ').toLowerCase() },
         h('td', null, h('button', { type: 'button', class: 'mname', 'data-open': m.id, onclick: () => openMasjid(m.id) }, m.name),
+          m.isTest ? h('span', { class: 'testpill' }, 'TEST') : null,
           h('small', null, [m.area, m.id].filter(Boolean).join(' · '))),
         h('td', null, h('span', { class: 'chip k-' + hl.kind }, h('i'), agoText(hl)), h('small', null, KIND_TEXT[hl.kind])),
-        h('td', { class: 'n' }, m.total.toLocaleString('en-IN'), h('small', null, m.active.toLocaleString('en-IN') + ' active')),
+        h('td', { class: 'n' }, m.total.toLocaleString('en-IN'), h('small', null, m.activeWeek.toLocaleString('en-IN') + ' this week')),
         h('td', null, m.phone ? phoneText(m.phone) : h('span', { class: 'meta' }, 'No number saved'),
           m.phone ? h('small', null, m.phoneVerified ? 'Verified at registration' : 'From registration') : null),
         h('td', null, h('div', { class: 'reach' },
@@ -524,7 +526,7 @@
   }
 
   function seasonView(d, head) {
-    const all = d.masjids.map((m) => {
+    const all = d.masjids.filter((m) => !m.isTest).map((m) => {
       const st = {};
       SEASON_ITEMS.forEach(([k]) => { st[k] = seasonState(m, k); });
       const missingKeys = SEASON_ITEMS.filter(([k]) => st[k].kind !== 'green').map(([k]) => k);
@@ -618,8 +620,9 @@
       : 'Last updated ' + dateText(hl.last) + '.';
     const azan = { approved: 'Custom Azan (approved)', pending: 'Custom Azan waiting for approval', rejected: 'Custom Azan rejected' }[m.customAzan] || 'Default Azan';
     const facts = [
-      ['Followers', m.total.toLocaleString('en-IN')],
-      ['Opened app this week', m.active.toLocaleString('en-IN')],
+      ['Followers (opened in 60 days)', m.total.toLocaleString('en-IN') + (m.installs > m.total ? ' (' + (m.installs - m.total) + ' gone quiet or uninstalled)' : '')],
+      ['Opened app this week', m.activeWeek.toLocaleString('en-IN')],
+      ['Opened app in 30 days', m.active.toLocaleString('en-IN')],
       ['Registered on', m.registeredAt ? dateText(m.registeredAt) : 'Before online registration'],
       ['Moazzam login', m.id],
       ['Azan sound', azan],
@@ -661,8 +664,20 @@
         m.timings.map((t) => h('div', { class: 'tt' }, h('b', null, t.p), h('span', null, t.azan || '–'), h('span', null, t.jamat || '–')))),
       h('dl', { class: 'facts' }, facts.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
       m.lat && m.lng ? h('a', { class: 'btn btn-line', href: 'https://www.google.com/maps?q=' + m.lat + ',' + m.lng, target: '_blank', rel: 'noopener' }, icon(I.pin), 'Open location on Google Maps') : null,
-      h('section', { class: 'mp-sec' }, h('span', { class: 'lbl' }, 'Timing update history'), h('ul', { class: 'hist' }, history)));
+      h('section', { class: 'mp-sec' }, h('span', { class: 'lbl' }, 'Timing update history'), h('ul', { class: 'hist' }, history)),
+      h('section', { class: 'mp-sec' }, h('span', { class: 'lbl' }, 'Test masjid'),
+        h('p', { class: 'meta', style: 'margin:0' }, m.isTest
+          ? 'This is a test masjid: it works normally, but is left out of follower totals and dashboard counts.'
+          : 'For your own testing only. A test masjid is left out of follower totals and dashboard counts.'),
+        h('button', { class: 'btn btn-line', type: 'button', onclick: () => setTest(m, !m.isTest) }, m.isTest ? 'Count it again (not a test masjid)' : 'Mark as test masjid')));
     return h('div', { class: 'mp-wrap' }, h('button', { type: 'button', class: 'mp-shade', onclick: closeMasjid, 'aria-label': 'Close details', tabindex: -1 }), panel);
+  }
+
+  async function setTest(m, test) {
+    if (test && !confirm('Mark ' + m.name + ' as a test masjid?\n\nIt keeps working, but is left out of follower totals and dashboard counts.')) return;
+    try { await api('setTestMasjid', { id: m.id, test }); m.isTest = test; toast(test ? 'Marked as a test masjid.' : 'Counted again.'); }
+    catch (e) { toast(e.message); }
+    render();
   }
 
   function phoneEditBox(m) {
@@ -1004,29 +1019,36 @@
   // ---- Subscribers
 
   function subscribersView(d) {
-    const total = d.masjids.reduce((n, m) => n + m.total, 0);
-    const active = d.masjids.reduce((n, m) => n + m.active, 0);
+    const real = d.masjids.filter((m) => !m.isTest);
+    const total = real.reduce((n, m) => n + m.total, 0);
+    const active = real.reduce((n, m) => n + m.activeWeek, 0);
+    const month = real.reduce((n, m) => n + m.active, 0);
     const head = h('div', { class: 'head' },
       h('div', null, h('h1', null, 'Subscribers'),
-        h('p', { class: 'lead' }, 'Followers per masjid. Active = opened the app in the last 7 days. Counts update daily at 3:30 AM.')),
-      refreshBtn());
+        h('p', { class: 'lead' }, 'Followers = phones that opened the app in the last 60 days, so uninstalled phones drop off by themselves. ' +
+          'Counts update daily at 3:30 AM. Test masjids are not counted.')),
+      h('div', { class: 'headbtns' },
+        h('button', { class: 'btn btn-line', type: 'button', onclick: async (e) => {
+          e.currentTarget.disabled = true;
+          try { await api('recountStats'); toast('Counts updated.'); await load(true); } catch (ex) { toast(ex.message); render(); }
+        } }, icon(I.refresh), 'Recount now')));
     const stats = h('div', { class: 'stats' },
-      stat('Masjids', d.masjids.length), stat('Total followers', total, true), stat('Active this week', active));
+      stat('Masjids', real.length), stat('Total followers', total, true), stat('Active this week', active), stat('Active this month', month));
     const rows = d.masjids.map((m) => h('tr', {
       class: S.selected === m.id ? 'sel' : null, tabindex: 0,
       onclick: () => selectMasjid(m.id),
       onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMasjid(m.id); } },
     },
-      h('td', null, m.name, h('small', null, m.id)),
+      h('td', null, m.name, m.isTest ? h('span', { class: 'testpill' }, 'TEST') : null, h('small', null, m.id)),
       h('td', { class: 'n', style: 'color:var(--gold-text);font-weight:600' }, m.total),
-      h('td', { class: 'n' }, m.active),
+      h('td', { class: 'n' }, m.activeWeek),
       h('td', { class: 'n' }, h('a', {
         href: 'poster.html?m=' + encodeURIComponent(m.id), target: '_blank', rel: 'noopener',
         onclick: (e) => e.stopPropagation(), 'aria-label': 'Poster for ' + m.name,
       }, 'Poster'))));
     const table = h('div', { class: 'tablebox' }, h('table', null,
       h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col', class: 'n' }, 'Followers'),
-        h('th', { scope: 'col', class: 'n' }, 'Active'), h('th', { scope: 'col', class: 'n' }, h('span', { class: 'sr-only' }, 'Poster')))),
+        h('th', { scope: 'col', class: 'n' }, 'Active this week'), h('th', { scope: 'col', class: 'n' }, h('span', { class: 'sr-only' }, 'Poster')))),
       h('tbody', null, rows)));
     return [head, stats, h('div', { class: 'split' }, h('div', { id: 'map', role: 'region', 'aria-label': 'Map of masjids' }), table)];
   }
@@ -1058,7 +1080,7 @@
         color: sel ? '#FFFFFF' : '#D4AF37', weight: sel ? 3 : 2, fillColor: '#D4AF37', fillOpacity: 0.35,
       }).addTo(map);
       const tip = document.createElement('div');
-      tip.append(h('strong', null, m.name), h('br'), m.total + ' followers · ' + m.active + ' active');
+      tip.append(h('strong', null, m.name), h('br'), m.total + ' followers · ' + m.activeWeek + ' active this week');
       c.bindTooltip(tip);
       c.on('click', () => selectMasjid(m.id));
       if (sel) focus = m;
