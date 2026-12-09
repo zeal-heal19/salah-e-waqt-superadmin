@@ -92,6 +92,7 @@
     return svg;
   }
   const I = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path>',
     shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"></path>',
     music: '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
     masjid: '<path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"></path>',
@@ -163,7 +164,7 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'dashboard';
+    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'home';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -174,6 +175,7 @@
     try {
       const out = await api('overview');
       S.data = { azans: out.azans, registrations: out.registrations, masjids: out.masjids, nextUsername: out.nextUsername };
+      S.loadedAt = Date.now();
       S.error = null;
     } catch (e) {
       S.error = e.message;
@@ -215,7 +217,7 @@
           const out = await api('login', { username: user.value.trim(), password: pass.value.trim() });
           S.session = { token: out.token, username: out.username, expiresAt: out.expiresAt };
           saveSession(S.session);
-          if (!location.hash) location.hash = '#/azan';
+          if (!location.hash) location.hash = '#/home';
           render();
           load();
         } catch (ex) {
@@ -244,14 +246,23 @@
     const r = route();
     const d = S.data;
     const pendingRegs = d ? d.registrations.filter((x) => x.status === 'pending').length : null;
+    // A dot marks a section whose count went up since you last opened it.
+    const seen = loadSeen();
+    const dot = (id, count) => {
+      if (count === null || count === undefined) return null;
+      // First time on this computer: remember today's counts without dots.
+      if (r === id || !(id in seen)) { if (seen[id] !== count) { seen[id] = count; saveSeen(seen); } return null; }
+      return count > (seen[id] || 0) ? h('span', { class: 'newdot', title: 'New since your last visit' }, h('span', { class: 'sr' }, 'New since your last visit')) : null;
+    };
     const nav = (id, label, ic, count) => h('a', { class: 'nav', href: '#/' + id, 'aria-current': r === id ? 'page' : null },
-      icon(ic), h('span', { class: 't' }, label),
+      icon(ic), h('span', { class: 't' }, label), dot(id, count),
       count === null || count === undefined ? null : h('span', { class: 'count' + (count > 0 ? ' hot' : '') }, count));
     const navWarn = (id, label, ic, count) => h('a', { class: 'nav', href: '#/' + id, 'aria-current': r === id ? 'page' : null },
       icon(ic), h('span', { class: 't' }, label),
       count === null || count === undefined ? null : h('span', { class: 'count' + (count > 0 ? ' warn' : '') }, count));
     const side = h('nav', { class: 'side', 'aria-label': 'Admin sections' },
       h('div', { class: 'brand' }, h('span', { class: 'i' }, icon(I.shield)), 'Salah-e-Waqt Admin'),
+      nav('home', 'Home', I.home, null),
       navWarn('dashboard', 'Masjid dashboard', I.grid, d ? d.masjids.filter((m) => !m.isTest).map(health).filter((x) => x.kind !== 'green').length : null),
       nav('azan', 'Azan approvals', I.music, d ? d.azans.length : null),
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
@@ -270,6 +281,7 @@
     else if (r === 'promo') body = promoView(d);
     else if (r === 'deletions') body = deletionsView();
     else if (r === 'azan') body = azanView(d);
+    else if (r === 'home') body = homeView(d);
     else body = dashboardView(d);
     const open = r === 'dashboard' && d && S.openMasjid ? d.masjids.find((m) => m.id === S.openMasjid) : null;
     return h('div', { class: 'shell' }, side, h('main', null, body), open ? masjidPanel(open) : null);
@@ -1435,6 +1447,215 @@
           o.pamphletUrl ? h('a', { class: 'meta', href: o.pamphletUrl, target: '_blank', rel: 'noopener' }, 'Pamphlet page') : null),
         h('button', { class: 'btn btn-line', type: 'button', onclick: () => remove(o) }, 'Remove'))));
   }
+
+
+  // ---- Home: everything at a glance
+
+  function loadSeen() { try { return JSON.parse(localStorage.getItem('swSeen') || '{}') || {}; } catch (e) { return {}; } }
+  function saveSeen(x) { try { localStorage.setItem('swSeen', JSON.stringify(x)); } catch (e) { /* private mode */ } }
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, ...kids) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) {
+      if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v); else el.setAttribute(k, String(v));
+    }
+    for (const kid of kids.flat()) if (kid) el.append(kid);
+    return el;
+  }
+  function verCmp(a, b) {
+    const pa = a.split('.').map((x) => parseInt(x, 10) || 0), pb = b.split('.').map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+    return 0;
+  }
+  function shortDate(iso) {
+    const [y, mo, da] = iso.split('-').map(Number);
+    return da + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][mo - 1];
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-IN'); }
+
+  function ensureHomeData() {
+    if (!S.home && !S.homeLoading) {
+      S.homeLoading = true;
+      api('home').then((out) => { S.home = out.history || []; }).catch((e) => { S.home = []; toast(e.message); })
+        .finally(() => { S.homeLoading = false; if (route() === 'home') render(); });
+    }
+    if ((S.offers === undefined || S.offers === null) && !S.offersLoading) {
+      S.offersLoading = true;
+      api('listOffers').then((out) => { S.offers = out.offers; }).catch(() => { S.offers = []; })
+        .finally(() => { S.offersLoading = false; if (route() === 'home') render(); });
+    }
+    if (!S.deletions && !S.deletionsLoading) {
+      S.deletionsLoading = true;
+      api('listDeletions').then((out) => { S.deletions = out.items; }).catch(() => { S.deletions = []; })
+        .finally(() => { S.deletionsLoading = false; if (route() === 'home') render(); });
+    }
+  }
+
+  function homeRefresh() {
+    S.home = null; S.offers = null; S.deletions = null;
+    load(true);
+  }
+
+  function growthChart(hist) {
+    const range = S.homeRange || 30;
+    const pts = hist.slice(-range);
+    const tabs = h('div', { class: 'seg' }, [7, 30, 90].map((n) => h('button', {
+      type: 'button', class: range === n ? 'on' : null, 'aria-pressed': range === n ? 'true' : 'false',
+      onclick: () => { S.homeRange = n; render(); },
+    }, n + ' days')));
+    const legend = h('div', { class: 'legend' },
+      h('span', null, h('i', { class: 'sw gold' }), 'Followers'),
+      h('span', null, h('i', { class: 'sw blue' }), 'Active this week'));
+    const head = h('div', { class: 'chead' }, h('h2', null, 'Followers over time'), tabs);
+    if (pts.length < 2) {
+      return h('section', { class: 'card chart' }, head,
+        h('div', { class: 'empty', style: 'padding:28px 16px' },
+          pts.length ? 'Today\'s numbers are saved (' + fmt(pts[0].followers) + ' followers). The chart fills in day by day from here.'
+            : 'The daily history starts with tonight\'s count (3:30 AM). The chart fills in day by day from then.'));
+    }
+    const W = 700, H = 220, top = 14, bot = 200;
+    const max = Math.max(...pts.map((p) => p.followers)), minRaw = Math.min(...pts.map((p) => p.activeWeek));
+    const lo = Math.max(0, Math.floor(minRaw * 0.85)), hi = Math.ceil(max * 1.05) || 1;
+    const X = (i) => (i * W / (pts.length - 1));
+    const Y = (v) => bot - (v - lo) * (bot - top) / (hi - lo || 1);
+    const line = (k) => pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p[k]).toFixed(1)).join(' ');
+    const cross = sv('line', { x1: 0, x2: 0, y1: top, y2: bot, stroke: 'rgba(255,255,255,0.35)', 'stroke-dasharray': '3 3', 'vector-effect': 'non-scaling-stroke', visibility: 'hidden' });
+    const tip = h('div', { class: 'ctip', hidden: true });
+    const show = (i) => {
+      const p = pts[i];
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+      tip.hidden = false;
+      tip.style.left = Math.min(88, Math.max(12, i / (pts.length - 1) * 100)) + '%';
+      tip.replaceChildren(h('div', { class: 'd' }, shortDate(p.date)),
+        h('div', null, 'Followers ', h('b', null, fmt(p.followers))),
+        h('div', null, 'Active this week ', h('b', null, fmt(p.activeWeek))));
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    const step = W / (pts.length - 1);
+    const grid = [0, 0.5, 1].map((f) => sv('line', { x1: 0, x2: W, y1: top + f * (bot - top), y2: top + f * (bot - top),
+      stroke: f === 1 ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)', 'vector-effect': 'non-scaling-stroke' }));
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', class: 'cplot', role: 'img',
+      'aria-label': 'Followers went from ' + pts[0].followers + ' to ' + pts[pts.length - 1].followers + ' and active this week from ' + pts[0].activeWeek + ' to ' + pts[pts.length - 1].activeWeek + ' between ' + shortDate(pts[0].date) + ' and ' + shortDate(pts[pts.length - 1].date) },
+      grid, cross,
+      sv('polyline', { points: line('followers'), fill: 'none', stroke: '#B8922A', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }),
+      sv('polyline', { points: line('activeWeek'), fill: 'none', stroke: '#5E9BFF', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }),
+      pts.map((p, i) => sv('rect', { x: X(i) - step / 2, y: 0, width: step, height: H, fill: 'transparent', onmouseenter: () => show(i), ontouchstart: () => show(i) })));
+    svg.addEventListener('mouseleave', hide);
+    const mid = pts[Math.floor((pts.length - 1) / 2)];
+    return h('section', { class: 'card chart' }, head, legend,
+      h('div', { class: 'cwrap' }, svg, tip,
+        h('span', { class: 'ylab', style: 'top:' + (top / H * 100) + '%' }, fmt(hi)),
+        h('span', { class: 'ylab', style: 'top:' + (bot / H * 100) + '%' }, fmt(lo))),
+      h('div', { class: 'xax' }, h('span', null, shortDate(pts[0].date)), h('span', null, shortDate(mid.date)), h('span', null, shortDate(pts[pts.length - 1].date))));
+  }
+
+  function homeView(d) {
+    ensureHomeData();
+    const hist = S.home || [];
+    const real = d.masjids.filter((m) => !m.isTest);
+    const followers = real.reduce((n, m) => n + m.total, 0);
+    const active = real.reduce((n, m) => n + m.activeWeek, 0);
+    const pending = d.registrations.filter((x) => x.status === 'pending');
+    const notUpdating = real.filter((m) => ['red', 'never'].includes(health(m).kind));
+    const last = hist.length ? hist[hist.length - 1] : null;
+    // Change vs about a week ago (the oldest saved day if there is less history).
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const older = hist.filter((x) => x.date < today);
+    const base = older.length ? (older.find((x) => (Date.parse(today) - Date.parse(x.date)) / DAY <= 7) || older[older.length - 1]) : null;
+    const baseDays = base ? Math.round((Date.parse(today) - Date.parse(base.date)) / DAY) : 0;
+    const change = (now, before, label) => {
+      if (before === null || before === undefined) return h('span', { class: 'kd' }, 'Change shows from tomorrow');
+      const diff = now - before;
+      return h('span', { class: 'kd ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') },
+        (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '') + fmt(Math.abs(diff)) + ' ' + label);
+    };
+    const since = baseDays <= 1 ? 'since yesterday' : baseDays === 7 ? 'this week' : 'in ' + baseDays + ' days';
+
+    // App versions, from the latest daily count.
+    const vers = {};
+    let android = 0, ios = 0;
+    if (last) {
+      android = last.android; ios = last.ios;
+      for (const [k, n] of Object.entries(last.versions || {})) { const v = k.split(' ')[1] || '?'; vers[v] = (vers[v] || 0) + n; }
+    }
+    const names = Object.keys(vers).filter((v) => /^\d/.test(v)).sort(verCmp);
+    const latest = names.length ? names[names.length - 1] : null;
+    const onLatest = latest ? vers[latest] : 0;
+    const totalV = Object.values(vers).reduce((a, b) => a + b, 0);
+    const kpi = (label, value, sub) => h('div', { class: 'kpi' }, h('span', { class: 'kl' }, label), h('span', { class: 'kv' }, value), sub);
+
+    const kpis = h('div', { class: 'kpis' },
+      kpi('Followers', fmt(followers), change(followers, base ? base.followers : null, since)),
+      kpi('Active this week', fmt(active), h('span', { class: 'kd' }, followers ? Math.round(active * 100 / followers) + '% of followers' : '')),
+      kpi('Masjids', fmt(real.length), h('span', { class: 'kd ' + (pending.length ? 'gold' : '') }, pending.length ? '+ ' + pending.length + ' waiting for approval' : 'None waiting')),
+      kpi(latest ? 'On the latest app (' + latest + ')' : 'On the latest app', last ? fmt(onLatest) : '–',
+        last ? h('span', { class: 'kd ' + (totalV - onLatest > 0 ? 'down' : '') }, fmt(totalV - onLatest) + ' on older versions') : h('span', { class: 'kd' }, 'Shows after the first daily count')));
+
+    const offersSoon = (S.offers || []).filter((o) => o.showUntil && o.showUntil - Date.now() < 3 * DAY);
+    const delPending = (S.deletions || []).filter((x) => x.status === 'pending');
+    const item = (href, hot, title, sub) => h('a', { class: 'att' + (hot ? ' hot' : ''), href },
+      h('span', { class: 'grow' }, h('span', null, title), sub ? h('small', null, sub) : null), h('span', { class: 'go' }, 'Open'));
+    const items = [];
+    if (pending.length) items.push(item('#/registrations', true, h('b', null, pending.length + ' registration' + (pending.length === 1 ? '' : 's')), pending.slice(0, 3).map((x) => x.name).join(', ')));
+    if (d.azans.length) items.push(item('#/azan', true, h('b', null, d.azans.length + ' Azan' + (d.azans.length === 1 ? '' : 's') + ' waiting for approval')));
+    if (delPending.length) items.push(item('#/deletions', true, h('b', null, delPending.length + ' account deletion request' + (delPending.length === 1 ? '' : 's')), 'Do it within 7 days'));
+    if (notUpdating.length) items.push(item('#/dashboard', false, [h('b', null, notUpdating.length + ' masjid' + (notUpdating.length === 1 ? '' : 's')), ' not updating timings'], 'Over 30 days since last change, or never'));
+    if (offersSoon.length) items.push(item('#/promo', false, [h('b', null, offersSoon.length + ' offer' + (offersSoon.length === 1 ? '' : 's')), ' ending in 3 days'], offersSoon.map((o) => o.business).join(', ')));
+    const attention = h('section', { class: 'card att-card' }, h('h2', null, 'Needs your attention'),
+      items.length ? items : h('p', { class: 'meta', style: 'margin:0' }, 'All clear. Nothing is waiting for you.'));
+
+    // Top masjids, with change since the comparison day.
+    const top = real.slice().sort((a, b) => b.total - a.total);
+    const shown = top.slice(0, 5), rest = top.slice(5);
+    const restF = rest.reduce((n, m) => n + m.total, 0);
+    const delta = (m) => {
+      if (!base || !base.perMasjid) return h('span', { class: 'n faint' }, '–');
+      const was = (base.perMasjid[m.id] || {}).f || 0, diff = m.total - was;
+      return h('span', { class: 'n ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'faint') }, diff === 0 ? '0' : (diff > 0 ? '▲ ' : '▼ ') + Math.abs(diff));
+    };
+    const topCard = h('section', { class: 'card' }, h('h2', null, 'Top masjids'),
+      h('div', { class: 'toptab' },
+        h('span', { class: 'th' }, 'Masjid'), h('span', { class: 'th n' }, 'Followers'), h('span', { class: 'th n' }, base ? 'Change' : 'Change'),
+        shown.map((m) => [h('a', { href: '#/dashboard', onclick: () => { S.openMasjid = m.id; } }, m.name), h('span', { class: 'n b' }, fmt(m.total)), delta(m)]),
+        rest.length ? [h('span', { class: 'faint' }, rest.length + ' more masjid' + (rest.length === 1 ? '' : 's')), h('span', { class: 'n b' }, fmt(restF)), h('span', { class: 'n faint' }, '')] : null));
+
+    const pct = (n) => (android + ios ? Math.round(n * 100 / (android + ios)) : 0);
+    const split = h('section', { class: 'card' }, h('h2', null, 'Android and iPhone'),
+      last ? [
+        h('div', { class: 'splitbar' }, h('span', { class: 'gold', style: 'flex-grow:' + Math.max(android, 0.0001) }), h('span', { class: 'blue', style: 'flex-grow:' + Math.max(ios, 0.0001) + ';min-width:6px' })),
+        h('div', { class: 'splitrow' }, h('i', { class: 'sw gold' }), h('span', { class: 'grow' }, 'Android'), h('b', null, fmt(android)), h('span', { class: 'faint pc' }, pct(android) + '%')),
+        h('div', { class: 'splitrow' }, h('i', { class: 'sw blue' }), h('span', { class: 'grow' }, 'iPhone'), h('b', null, fmt(ios)), h('span', { class: 'faint pc' }, pct(ios) + '%')),
+      ] : h('p', { class: 'meta', style: 'margin:0' }, 'Shows after the first daily count.'));
+
+    const vRows = Object.entries(vers).sort((a, b) => b[1] - a[1]);
+    const vTop = vRows.slice(0, 6), vOther = vRows.slice(6).reduce((n, x) => n + x[1], 0);
+    const vMax = vRows.length ? vRows[0][1] : 1;
+    const vRow = (label, n, isLatest) => h('div', { class: 'vrow', title: label + ': ' + n + ' phones' },
+      h('span', { class: isLatest ? 'up' : null }, label + (isLatest ? ' latest' : '')),
+      h('span', { class: 'vbar' }, h('span', { style: 'width:' + Math.max(2, n * 100 / vMax) + '%' })),
+      h('b', null, fmt(n)));
+    const versions = h('section', { class: 'card' }, h('h2', null, 'App versions in use'),
+      last ? [vTop.map(([v, n]) => vRow(v, n, v === latest)), vOther ? vRow('Other', vOther, false) : null,
+        h('p', { class: 'meta', style: 'margin:0' }, 'Android and iPhone together. Versions before 8.16.0 still use the old OTP.')]
+        : h('p', { class: 'meta', style: 'margin:0' }, 'Shows after the first daily count.'));
+
+    const mins = S.loadedAt ? Math.floor((Date.now() - S.loadedAt) / 60000) : null;
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'Assalamu alaikum'),
+        h('p', { class: 'lead' }, 'Everything at a glance. ' + (mins === null ? '' : 'Updated ' + (mins < 1 ? 'just now' : mins + ' minute' + (mins === 1 ? '' : 's') + ' ago') + ' · ') + 'refreshes by itself every 5 minutes.')),
+      h('button', { class: 'btn btn-line', type: 'button', onclick: () => homeRefresh() }, 'Refresh now'));
+
+    return [head, kpis,
+      h('div', { class: 'hrow' }, hist ? growthChart(hist) : null, attention),
+      h('div', { class: 'hrow three' }, topCard, split, versions)];
+  }
+
+  // Keep Home fresh while it is open.
+  setInterval(() => {
+    if (!S.session || route() !== 'home' || document.visibilityState !== 'visible') return;
+    if (S.loadedAt && Date.now() - S.loadedAt >= 5 * 60 * 1000) homeRefresh(); else render();
+  }, 60 * 1000);
 
   // ---------------------------------------------------------------- start
 
