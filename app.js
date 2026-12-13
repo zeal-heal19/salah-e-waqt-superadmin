@@ -6,6 +6,7 @@
   'use strict';
 
   const API = window.ADMIN_CONFIG.apiUrl;
+  const TEAM_API = window.ADMIN_CONFIG.teamApiUrl;
   const KEY = 'swAdminSession';
   const app = document.getElementById('app');
   const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.salah_e_waqt.app';
@@ -147,8 +148,8 @@
     try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) { /* private mode */ }
   }
 
-  async function api(action, body) {
-    const res = await fetch(API, {
+  async function api(action, body, url) {
+    const res = await fetch(url || API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ action, token: S.session && S.session.token }, body || {})),
@@ -164,7 +165,7 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions'].includes(r) ? r : 'home';
+    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions', 'team'].includes(r) ? r : 'home';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -268,6 +269,7 @@
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
       nav('subscribers', 'Subscribers', I.people, null),
       nav('promo', 'Send promotion', I.megaphone, null),
+      nav('team', 'Marketing team', I.people, S.team ? S.team.masjids.filter((x) => x.stage === 'review').length : null),
       nav('deletions', 'Account deletions', I.x, S.deletions ? S.deletions.filter((x) => x.status === 'pending').length : null),
       h('div', { class: 'who' },
         h('span', null, 'Signed in as ' + S.session.username),
@@ -280,6 +282,7 @@
     else if (r === 'subscribers') body = subscribersView(d);
     else if (r === 'promo') body = promoView(d);
     else if (r === 'deletions') body = deletionsView();
+    else if (r === 'team') body = teamView();
     else if (r === 'azan') body = azanView(d);
     else if (r === 'home') body = homeView(d);
     else body = dashboardView(d);
@@ -1380,6 +1383,172 @@
     return [head, h('div', { class: 'promo' }, form, preview), offersList()];
   }
 
+  // ---- Marketing team (team.js on the server, /team on the website)
+
+  const TEAM_PORTAL = 'https://salah-e-waqt-mobile.web.app/team';
+  const TEAM_FAR = 150;
+  const TEAM_STAGE = { photo: 'Step 1 · masjid photo', poster: 'Step 2 · poster photo', sent_back: 'Sent back', review: 'To check and pay', paid: 'Paid' };
+  function teamApi(action, body) { return api(action, body, TEAM_API); }
+  function loadTeam() {
+    if (S.teamLoading) return;
+    S.teamLoading = true;
+    teamApi('adminTeam').then((out) => { S.team = out; }).catch((e) => { toast(e.message); S.team = S.team || null; S.teamError = e.message; })
+      .finally(() => { S.teamLoading = false; render(); });
+  }
+  function teamPassword() {
+    const words = ['noor', 'falah', 'salam', 'barakah', 'sabr', 'iman', 'huda', 'rehmat'];
+    const a = new Uint32Array(2);
+    crypto.getRandomValues(a);
+    return words[a[0] % words.length] + '-' + (1000 + (a[1] % 9000));
+  }
+  function teamShareText(name, username, password) {
+    return 'Assalamu alaikum ' + name + '! Welcome to the Salah-e-Waqt team.\n\nTeam portal: ' + TEAM_PORTAL +
+      '\nUsername: ' + username + '\nPassword: ' + password + '\n\nPlease keep this password private.';
+  }
+
+  function teamView() {
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'Marketing team'),
+        h('p', { class: 'lead' }, 'Team members approve the masjids they registered and upload the masjid photo and the QR poster on the wall. You check the photos and pay. Their page: ', h('a', { href: TEAM_PORTAL, target: '_blank', rel: 'noopener' }, 'salah-e-waqt-mobile.web.app/team'))),
+      h('button', { class: 'btn btn-line', type: 'button', onclick: () => { S.team = null; loadTeam(); render(); } }, icon(I.refresh), 'Refresh'));
+    if (!S.team) {
+      if (!S.teamLoading && !S.teamError) loadTeam();
+      return [head, h('div', { class: 'loading' }, S.teamError || 'Loading…'),
+        S.teamError ? h('button', { class: 'btn btn-line', type: 'button', onclick: () => { S.teamError = null; loadTeam(); } }, 'Try again') : null];
+    }
+    const t = S.team;
+    const T = S.teamUi || (S.teamUi = { adding: false, name: '', phone: '', username: '', password: teamPassword(), made: null, who: 'all', picked: {}, rate: '' });
+
+    // Rate per completed masjid
+    const rateIn = h('input', { id: 'trate', type: 'number', min: '0', inputmode: 'numeric', value: T.rate !== '' ? T.rate : (t.rate !== null ? t.rate : ''), placeholder: 'e.g. 200',
+      style: 'width:140px', oninput: (e) => { T.rate = e.target.value; } });
+    const rateCard = h('section', { class: 'card' },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('label', { class: 'title', for: 'trate' }, 'Payment per completed masjid (₹)'),
+          h('span', { class: 'meta' }, t.rate !== null ? 'Now ₹' + t.rate + '. Used to work out what you owe.' : 'Not set yet.')),
+        h('div', { class: 'field' }, rateIn),
+        h('button', { class: 'btn btn-line', type: 'button', onclick: async () => {
+          try { const out = await teamApi('adminSetRate', { rate: rateIn.value }); t.rate = out.rate; T.rate = ''; toast('Saved.'); } catch (e) { toast(e.message); }
+          render();
+        } }, 'Save')));
+
+    // Add team member
+    let addCard;
+    if (T.made) {
+      const msg = teamShareText(T.made.name, T.made.username, T.made.password);
+      addCard = h('section', { class: 'card', style: 'border-color:rgba(76,175,122,0.5)' },
+        h('span', { class: 'title', style: 'color:#9BE0B8' }, T.made.reset ? 'New password set for ' + T.made.username : 'Login created: ' + T.made.username),
+        h('pre', { style: 'margin:0;white-space:pre-wrap;font:inherit;font-size:13px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,0.22)' }, msg),
+        h('div', { class: 'actions' },
+          h('a', { class: 'btn btn-wa', href: waLink(T.made.phone, msg), target: '_blank', rel: 'noopener' }, icon(I.wa), 'Share on WhatsApp'),
+          h('button', { class: 'btn btn-line', type: 'button', onclick: () => { T.made = null; render(); } }, 'Done')),
+        h('span', { class: 'meta' }, 'The password is not shown again. If it is lost, set a new one.'));
+    } else if (T.adding) {
+      const inp = (id, label, key, attrs) => h('div', { class: 'field' }, h('label', { for: id }, label),
+        h('input', Object.assign({ id, value: T[key], oninput: (e) => { T[key] = e.target.value; } }, attrs || {})));
+      addCard = h('section', { class: 'card addm' },
+        h('span', { class: 'title' }, 'Add team member'),
+        inp('tname', 'Full name', 'name', { maxlength: 80, placeholder: 'e.g. Imran Shaikh' }),
+        inp('tphone', 'Mobile number', 'phone', { type: 'tel', inputmode: 'numeric', maxlength: 14, placeholder: '10-digit number' }),
+        inp('tuser', 'Username', 'username', { maxlength: 30, placeholder: t.nextUsername }),
+        h('div', { class: 'field' }, h('label', { for: 'tpass' }, 'Password'),
+          h('div', { class: 'actions', style: 'flex-wrap:nowrap' },
+            h('input', { id: 'tpass', value: T.password, maxlength: 64, style: 'flex:1;min-width:0', oninput: (e) => { T.password = e.target.value; } }),
+            h('button', { class: 'btn btn-line', type: 'button', onclick: () => { T.password = teamPassword(); render(); } }, 'Make one'))),
+        h('div', { class: 'actions', style: 'justify-content:flex-end' },
+          h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { T.adding = false; render(); } }, 'Cancel'),
+          h('button', { class: 'btn btn-green', type: 'button', disabled: S.busy === 'teamAdd', onclick: async () => {
+            S.busy = 'teamAdd'; render();
+            try {
+              const out = await teamApi('adminAddMember', { name: T.name, phone: T.phone, username: T.username || t.nextUsername, password: T.password });
+              T.made = { name: out.name, username: out.username, phone: out.phone, password: T.password };
+              Object.assign(T, { adding: false, name: '', phone: '', username: '', password: teamPassword() });
+              S.team = null; loadTeam();
+            } catch (e) { toast(e.message); }
+            S.busy = null; render();
+          } }, S.busy === 'teamAdd' ? 'Creating…' : 'Create login')));
+    } else {
+      addCard = h('button', { class: 'btn btn-line', type: 'button', style: 'align-self:flex-start', onclick: () => { T.adding = true; render(); } }, '+ Add team member');
+    }
+
+    // Members
+    const count = (n, label, color) => h('div', { class: 'stat', style: 'padding:10px;min-width:92px' }, h('span', null, label), h('strong', { style: 'font-size:20px' + (color ? ';color:' + color : '') }, n));
+    const members = t.members.length ? t.members.map((m) => h('section', { class: 'card' + (m.active ? '' : ' dim') },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('span', { class: 'title' }, m.name + (m.active ? '' : ' (login off)')),
+          h('span', { class: 'meta' }, m.username + ' · ' + phoneText(m.phone))),
+        h('div', { class: 'actions' },
+          count(m.counts.progress + m.counts.sentBack, 'In progress'), count(m.counts.review, 'To pay', '#9BE0B8'), count(m.counts.paid, 'Paid'))),
+      h('div', { class: 'actions' },
+        m.counts.review ? h('button', { class: 'btn btn-gold', type: 'button', style: 'height:44px;font-size:14px', onclick: () => { T.who = m.username; render(); document.getElementById('treview')?.scrollIntoView({ behavior: 'smooth' }); } }, 'Review and pay (' + m.counts.review + ')') : null,
+        h('button', { class: 'btn btn-line', type: 'button', onclick: async () => {
+          const pw = teamPassword();
+          if (!confirm('Set a new password for ' + m.name + '?\n\nNew password: ' + pw + '\n\nTheir old password stops working.')) return;
+          try { await teamApi('adminResetPassword', { username: m.username, password: pw }); T.made = { name: m.name, username: m.username, phone: m.phone, password: pw, reset: true }; window.scrollTo(0, 0); } catch (e) { toast(e.message); }
+          render();
+        } }, 'Reset password'),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => {
+          if (m.active && !confirm('Turn off the login of ' + m.name + '? They are signed out at once.')) return;
+          try { await teamApi('adminSetActive', { username: m.username, active: !m.active }); m.active = !m.active; toast(m.active ? 'Login turned on.' : 'Login turned off.'); } catch (e) { toast(e.message); }
+          render();
+        } }, m.active ? 'Turn off login' : 'Turn on login')))) : h('div', { class: 'empty' }, 'No team members yet.');
+
+    // Review and pay
+    const toCheck = t.masjids.filter((x) => x.stage === 'review' && (T.who === 'all' || x.member === T.who));
+    const picked = toCheck.filter((x) => T.picked[x.id] !== false);
+    const filter = h('div', { class: 'chips' },
+      [['all', 'Everyone']].concat(t.members.map((m) => [m.username, m.name])).map(([k, label]) =>
+        h('button', { type: 'button', class: 'chip-btn' + (T.who === k ? ' on' : ''), onclick: () => { T.who = k; render(); } }, label)));
+    const photo = (p, label) => h('figure', { style: 'margin:0;display:flex;flex-direction:column;gap:6px;flex:1 1 220px;min-width:0' },
+      p ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, h('img', { src: p.url, alt: label, loading: 'lazy', style: 'width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#2B2F42;display:block' })) : h('div', { class: 'empty' }, 'No photo'),
+      h('figcaption', { class: 'meta' }, label + (p ? ' · ' + (p.distance === null ? 'no location' : p.distance + ' m from pin') : '')));
+    const reviewCards = toCheck.length ? toCheck.map((x) => {
+      const far = [x.masjidPhoto, x.posterPhoto].some((p) => p && (p.distance === null || p.distance > TEAM_FAR));
+      return h('section', { class: 'card' + (far ? ' dup' : '') },
+        h('label', { class: 'row', style: 'cursor:pointer' },
+          h('input', { type: 'checkbox', checked: T.picked[x.id] !== false, style: 'width:22px;height:22px;accent-color:#D4AF37', onchange: (e) => { T.picked[x.id] = e.target.checked; render(); } }),
+          h('div', { class: 'grow' }, h('span', { class: 'title' }, x.name), h('span', { class: 'meta' }, [x.place, x.id, 'by ' + x.memberName, 'completed ' + dateText(x.completedAt)].filter(Boolean).join(' · ')))),
+        far ? h('div', { class: 'dupbox' }, 'Check carefully: a photo was taken far from the masjid pin or without location.') : null,
+        h('div', { class: 'actions', style: 'gap:12px' }, photo(x.masjidPhoto, 'Masjid photo'), photo(x.posterPhoto, 'Poster on the wall')),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn btn-line', type: 'button', onclick: async () => {
+            const note = prompt('What should ' + x.memberName + ' fix? (they see this)', 'The photo is not clear. Please take it again in daylight.');
+            if (!note) return;
+            try { await teamApi('adminSendBack', { id: x.id, note }); toast('Sent back.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+          } }, 'Send back with a note'),
+          t.members.length > 1 ? h('select', { 'aria-label': 'Move to another team member', style: 'height:44px;border-radius:12px;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.25);padding:0 10px',
+            onchange: async (e) => {
+              const to = e.target.value;
+              if (!to || !confirm('Move ' + x.name + ' to ' + to + '? They get paid for it instead.')) { e.target.value = ''; return; }
+              try { await teamApi('adminMove', { id: x.id, username: to }); toast('Moved.'); S.team = null; loadTeam(); } catch (err) { toast(err.message); }
+            } }, h('option', { value: '' }, 'Move to…'), t.members.filter((m) => m.username !== x.member).map((m) => h('option', { value: m.username }, m.name))) : null));
+    }) : h('div', { class: 'empty' }, 'Nothing to check right now.');
+    const payBar = toCheck.length ? h('section', { class: 'card', style: 'border-color:rgba(212,175,55,0.5)' },
+      h('div', { class: 'row' },
+        h('span', { class: 'grow title' }, picked.length + ' masjid' + (picked.length === 1 ? '' : 's') + (t.rate !== null ? ' × ₹' + t.rate : '')),
+        t.rate !== null ? h('strong', { style: 'color:var(--gold-text);font-size:20px' }, '₹' + picked.length * t.rate) : null),
+      h('button', { class: 'btn btn-green', type: 'button', disabled: !picked.length || S.busy === 'teamPay', onclick: async () => {
+        if (!confirm('Approve the photos and mark ' + picked.length + ' as paid?\n\nThe masjid photos go live in the app now. Pay by UPI or bank yourself.')) return;
+        S.busy = 'teamPay'; render();
+        try { const out = await teamApi('adminApprovePay', { ids: picked.map((x) => x.id) }); toast(out.done + ' marked paid.'); T.picked = {}; S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+        S.busy = null; render();
+      } }, S.busy === 'teamPay' ? 'Working…' : 'Approve photos and mark ' + picked.length + ' as paid'),
+      h('span', { class: 'meta' }, 'The masjid photo becomes the masjid\'s picture in app search and on its Salah screen only when you approve here.')) : null;
+
+    // Everything in progress, for a quick look
+    const progress = t.masjids.filter((x) => x.stage !== 'review' && x.stage !== 'paid');
+    const progressList = progress.length ? h('section', { class: 'card' },
+      h('span', { class: 'title' }, 'In progress (' + progress.length + ')'),
+      progress.map((x) => h('div', { class: 'row', style: 'gap:8px' },
+        h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · approved ' + dateText(x.approvedAt) + (x.welcomeSent ? '' : ' · welcome not sent'))),
+        h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage)))) : null;
+
+    return [head, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
+      h('h2', { style: 'margin:8px 0 0;font-size:18px' }, 'Team members'), members,
+      h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,
+      progressList];
+  }
+
   // ---- Account deletions (requested by Moazzams from the app)
 
   function deletionsView() {
@@ -1498,7 +1667,7 @@
   }
 
   function homeRefresh() {
-    S.home = null; S.offers = null; S.deletions = null;
+    S.home = null; S.offers = null; S.deletions = null; S.team = null;
     load(true);
   }
 

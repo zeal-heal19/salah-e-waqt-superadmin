@@ -349,3 +349,4 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .vbar { height: 12px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
 .vbar span { display: block; height: 12px; background: #B8922A; border-radius: 0 4px 4px 0; }
 .grow { flex-grow: 1; }
+.card.dim { opacity: .62; }

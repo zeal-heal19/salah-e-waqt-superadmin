@@ -1,0 +1,423 @@
+/* Salah-e-Waqt marketing team portal (/team).
+ * A team member approves the masjids they registered, sends the welcome
+ * message, and uploads two photos: the masjid, and its QR poster on the wall.
+ * Everything goes through the `teamApi` Cloud Function, which checks the
+ * session on every call. Text from the database is only set with textContent. */
+(function () {
+  'use strict';
+
+  const API = 'https://us-central1-salah-e-waqt-mobile.cloudfunctions.net/teamApi';
+  const KEY = 'swTeamSession';
+  const FAR = 150; // metres from the masjid pin before a photo is flagged
+  const app = document.getElementById('app');
+
+  const S = {
+    session: loadSession(),
+    data: null, loading: false, error: null,
+    tab: 'pending',
+    open: null, // masjid id whose page is open
+    approving: null, // registration being approved
+    checks: [false, false, false],
+    welcome: null, // {id, phone, message} after approving
+    drafts: {}, // 'id/kind' -> {base64, preview, lat, lng, geoNote}
+    busy: null,
+  };
+
+  // ---------------------------------------------------------------- helpers
+
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === 'class') el.className = v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid === null || kid === undefined || kid === false) continue;
+      el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  function icon(paths, size) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [k, v] of Object.entries({ width: size || 18, height: size || 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+    svg.innerHTML = paths; // fixed icon markup only, never data
+    return svg;
+  }
+  const I = {
+    back: '<path d="M15 5l-7 7 7 7"></path>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>',
+    cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle>',
+    dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path>',
+    wa: '<path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12z"></path>',
+    rupee: '<path d="M7 5h10M7 9h10M7 5c6 0 6 8 0 8l7 7"></path>',
+  };
+  function toast(text) {
+    const t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 3500);
+  }
+  function when(ms) {
+    if (!ms) return '';
+    const d = Math.floor((Date.now() - ms) / 86400000);
+    if (d <= 0) return 'today';
+    if (d === 1) return 'yesterday';
+    if (d < 7) return d + ' days ago';
+    return new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  }
+  function dateText(ms) {
+    return ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '';
+  }
+  function phoneText(p) {
+    const d = String(p || '').replace(/\D/g, '').slice(-10);
+    return d.length === 10 ? '+91 ' + d.slice(0, 5) + ' ' + d.slice(5) : (p || '');
+  }
+  function waLink(phone, message) {
+    let digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length === 10) digits = '91' + digits;
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(message);
+  }
+  function loadSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      return s && s.expiresAt > Date.now() ? s : null;
+    } catch (e) { return null; }
+  }
+  function saveSession(s) {
+    try { s ? localStorage.setItem(KEY, JSON.stringify(s)) : localStorage.removeItem(KEY); } catch (e) { /* private mode */ }
+  }
+
+  async function api(action, body) {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action, token: S.session && S.session.token }, body || {})),
+    });
+    let out = {};
+    try { out = await res.json(); } catch (e) { /* not JSON */ }
+    if (out.signedOut) { signOut(out.error); throw new Error(out.error); }
+    if (!res.ok || !out.ok) throw new Error(out.error || 'Something went wrong. Please check your internet and try again.');
+    return out;
+  }
+
+  async function load(quiet) {
+    if (!quiet) { S.loading = true; render(); }
+    try {
+      const out = await api('home');
+      S.data = { name: out.name, pending: out.pending, masjids: out.masjids };
+      S.error = null;
+    } catch (e) {
+      S.error = e.message;
+    }
+    S.loading = false;
+    render();
+  }
+
+  function signOut(reason) {
+    S.session = null;
+    S.data = null;
+    saveSession(null);
+    render(reason);
+  }
+
+  // ---------------------------------------------------------------- photos
+
+  // Shrinks the photo to at most 1600 px (JPEG) so it uploads fast.
+  async function shrink(file) {
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) {
+      src = await new Promise((ok, fail) => {
+        const img = new Image();
+        img.onload = () => ok(img);
+        img.onerror = () => fail(new Error('This file is not a photo.'));
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    const w = src.width;
+    const ht = src.height;
+    const s = Math.min(1, 1600 / Math.max(w, ht));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * s);
+    c.height = Math.round(ht * s);
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.82);
+    return { preview: url, base64: url.split(',')[1] };
+  }
+
+  function where() {
+    return new Promise((ok) => {
+      if (!navigator.geolocation) { ok(null); return; }
+      navigator.geolocation.getCurrentPosition(
+        (p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }),
+        () => ok(null),
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
+  }
+
+  function pickPhoto(id, kind) {
+    const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'sr' });
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      input.remove();
+      if (!file) return;
+      const key = id + '/' + kind;
+      S.busy = key + '/prep';
+      render();
+      try {
+        const [img, geo] = await Promise.all([shrink(file), where()]);
+        S.drafts[key] = Object.assign(img, geo || { lat: null, lng: null }, {
+          geoNote: geo ? null : 'Location is off. Turn on location for this website so we can confirm you are at the masjid.' });
+      } catch (e) {
+        toast(e.message || 'Could not read this photo.');
+      }
+      S.busy = null;
+      render();
+    });
+    document.body.append(input);
+    input.click();
+  }
+
+  async function uploadPhoto(id, kind) {
+    const key = id + '/' + kind;
+    const d = S.drafts[key];
+    if (!d) return;
+    S.busy = key;
+    render();
+    try {
+      const out = await api('upload', { id, kind, image: d.base64, lat: d.lat, lng: d.lng });
+      delete S.drafts[key];
+      toast(out.far ? 'Uploaded. It looks far from the masjid pin, so the super admin will check it.' : 'Photo uploaded.');
+      await load(true);
+    } catch (e) {
+      toast(e.message);
+    }
+    S.busy = null;
+    render();
+  }
+
+  // ---------------------------------------------------------------- views
+
+  function render(loginError) {
+    app.replaceChildren(S.session ? main() : loginView(loginError));
+  }
+
+  function loginView(error) {
+    const user = h('input', { id: 'u', name: 'username', autocomplete: 'username', autocapitalize: 'characters', required: true, placeholder: 'e.g. SW-TEAM-001' });
+    const pass = h('input', { id: 'p', name: 'password', type: 'password', autocomplete: 'current-password', required: true, placeholder: 'Password' });
+    const btn = h('button', { class: 'btn btn-gold', type: 'submit', style: 'min-height:52px;font-size:16px' }, 'Sign in');
+    const form = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        btn.textContent = 'Signing in…';
+        try {
+          const out = await api('login', { username: user.value.trim(), password: pass.value.trim() });
+          S.session = { token: out.token, username: out.username, name: out.name, expiresAt: out.expiresAt };
+          saveSession(S.session);
+          render();
+          load();
+        } catch (err) {
+          render(err.message);
+        }
+      },
+    },
+    h('span', { class: 'kicker', style: 'align-self:center' }, 'Salah-e-Waqt team'),
+    h('h1', { style: 'margin:0;font-size:24px;text-align:center' }, 'Team login'),
+    error ? h('p', { class: 'alert', role: 'alert' }, error) : null,
+    h('div', { class: 'field' }, h('label', { for: 'u' }, 'Username'), user),
+    h('div', { class: 'field' }, h('label', { for: 'p' }, 'Password'), pass),
+    btn,
+    h('p', { class: 'small', style: 'margin:0;text-align:center' }, 'The super admin gives you this login. Forgot it? Ask them to reset it.'));
+    return h('div', { class: 'login' }, form);
+  }
+
+  function main() {
+    const d = S.data;
+    if (!d) {
+      return h('div', { class: 'wrap' }, h('div', { class: 'loading' }, S.error ? S.error : 'Loading…'),
+        S.error ? h('button', { class: 'btn btn-line', type: 'button', onclick: () => load() }, 'Try again') : null);
+    }
+    const open = S.open && d.masjids.find((m) => m.id === S.open);
+    const page = open ? masjidPage(open) : homePage(d);
+    return h('div', null, page, S.approving ? approveSheet(S.approving) : null, S.welcome ? welcomeSheet(S.welcome) : null);
+  }
+
+  function homePage(d) {
+    const top = h('div', { class: 'top' },
+      h('div', { class: 't' }, h('span', { class: 'kicker' }, 'Salah-e-Waqt team'), h('span', { class: 'title' }, 'Assalamu alaikum, ' + (d.name || ''))),
+      h('button', { class: 'btn btn-line', type: 'button', style: 'width:auto;min-height:40px;font-size:13px;white-space:nowrap;flex-shrink:0', onclick: () => signOut() }, 'Sign out'));
+    const tabs = h('div', { class: 'tabs', role: 'tablist' },
+      [['pending', 'Pending approval (' + d.pending.length + ')'], ['mine', 'My masjids (' + d.masjids.length + ')']].map(([k, label]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'mine' ? '#mine' : '#'); render(); } }, label)));
+    let list;
+    if (S.tab === 'pending') {
+      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'All new registrations from the app. Approve only the masjids you registered: once you approve, the masjid is yours and leaves everyone else\'s list.'),
+        d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, 'No registrations waiting.')];
+    } else {
+      list = d.masjids.length ? d.masjids.map(masjidCard) : h('div', { class: 'empty' }, 'Masjids you approve appear here.');
+    }
+    return h('div', { class: 'wrap' }, top, tabs, list,
+      h('button', { class: 'btn btn-text', type: 'button', onclick: () => load(true) }, 'Refresh'));
+  }
+
+  function pendingCard(r) {
+    return h('div', { class: 'card' + (r.possibleDuplicate ? ' warn' : '') },
+      h('div', { class: 'row' },
+        h('div', { class: 'grow' }, h('span', { class: 'name' }, r.name || '(no name)'), h('span', { class: 'meta' }, r.place)),
+        h('span', { class: 'pill' + (r.possibleDuplicate ? ' dup' : '') }, r.possibleDuplicate ? 'Possible duplicate' : 'Waiting')),
+      h('span', { class: 'meta' }, 'Registered ' + when(r.submittedAt) + (r.phone ? ' · ' + phoneText(r.phone) : '')),
+      r.possibleDuplicate && r.duplicateMatches.length ? h('span', { class: 'meta', style: 'color:var(--orange-text)' },
+        'Similar: ' + r.duplicateMatches.map((m) => (m.name || '') + (m.place ? ' (' + m.place + ')' : '')).join(', ')) : null,
+      r.lat && r.lng ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target: '_blank', rel: 'noopener', class: 'meta' }, 'See on map') : null,
+      h('button', { class: 'btn btn-green', type: 'button', onclick: () => { S.approving = r; S.checks = [false, false, false]; render(); } }, 'Check and approve'));
+  }
+
+  const STAGE = {
+    photo: ['Step 1 of 2', '', 'Upload the masjid photo'],
+    poster: ['Step 2 of 2', '', 'Upload the photo of the QR poster on the wall'],
+    sent_back: ['Sent back', 'dup', 'Fix the photo the super admin asked about'],
+    review: ['Completed · waiting for check', 'ok', ''],
+    paid: ['Paid', 'gray', ''],
+  };
+
+  function masjidCard(m) {
+    const st = STAGE[m.stage] || STAGE.photo;
+    const step = (label, done, cur) => h('div', { class: done ? 'done' : cur ? 'cur' : '' }, h('span', { class: 'bar' }), (done ? '✓ ' : '') + label);
+    const hasMasjid = !!m.masjidPhoto;
+    const hasPoster = !!m.posterPhoto;
+    return h('button', { type: 'button', class: 'card', style: 'text-align:left;color:#fff;cursor:pointer;font:inherit', onclick: () => { location.hash = 'm/' + encodeURIComponent(m.id); window.scrollTo(0, 0); } },
+      h('div', { class: 'row', style: 'width:100%' },
+        h('div', { class: 'grow' }, h('span', { class: 'name' }, m.name), h('span', { class: 'meta' }, m.place)),
+        h('span', { class: 'pill ' + st[1] }, m.stage === 'paid' && m.paidAt ? 'Paid ' + dateText(m.paidAt) : st[0])),
+      h('div', { class: 'steps', style: 'width:100%' },
+        step('Masjid photo', hasMasjid, !hasMasjid), step('QR poster on wall', hasPoster, hasMasjid && !hasPoster)),
+      st[2] ? h('span', { class: 'next' }, 'Next: ' + st[2] + ' ›') : null,
+      !m.welcomeSent ? h('span', { class: 'small' }, 'Welcome message not sent yet') : null);
+  }
+
+  function masjidPage(m) {
+    const back = h('button', { class: 'back', type: 'button', 'aria-label': 'Back', onclick: () => { if (history.length > 1 && /^#m\//.test(location.hash)) history.back(); else location.hash = 'mine'; } }, icon(I.back, 20));
+    const top = h('div', { class: 'top' }, back, h('div', { class: 't' }, h('span', { class: 'kicker' }, m.place || 'Masjid'), h('span', { class: 'title' }, m.name)));
+    const approved = h('div', { class: 'card ok', style: 'flex-direction:row;align-items:center;color:var(--green-text);font-size:13px' },
+      icon(I.check, 18), h('span', null, 'Approved by you ' + dateText(m.approvedAt) + ' · Moazzam login ', h('b', { style: 'color:#fff' }, m.id)));
+    const welcome = h('div', { class: 'card' },
+      h('span', { class: 'name' }, 'Welcome message to the masjid'),
+      m.welcomeSent ? h('span', { class: 'meta', style: 'color:var(--green-text)' }, '✓ Sent') : h('span', { class: 'meta' }, 'Not sent yet.'),
+      h('button', { class: 'btn ' + (m.welcomeSent ? 'btn-line' : 'btn-wa'), type: 'button', disabled: S.busy === 'welcome',
+        onclick: async () => {
+          S.busy = 'welcome'; render();
+          try { const out = await api('welcome', { id: m.id }); S.welcome = { id: m.id, phone: out.phone, message: out.message }; } catch (e) { toast(e.message); }
+          S.busy = null; render();
+        } }, icon(I.wa), m.welcomeSent ? 'Send again' : 'Send welcome on WhatsApp'));
+    const poster = h('div', { class: 'card' },
+      h('span', { class: 'name' }, 'QR poster for this masjid'),
+      h('span', { class: 'meta' }, 'Open it and tap Download to save the PNG. Print on A4 and stick it on the masjid wall.'),
+      h('a', { class: 'btn btn-line', href: m.posterUrl, target: '_blank', rel: 'noopener' }, icon(I.dl), 'Get the poster PNG'));
+    const sentBack = m.sentBackNote ? h('div', { class: 'note' }, h('b', null, 'Sent back by the super admin: '), m.sentBackNote) : null;
+    const paid = m.stage === 'paid' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
+      'Paid ' + dateText(m.paidAt) + (m.amount ? ' · ₹' + m.amount : '') + '. JazakAllah khair!') : null;
+    const review = m.stage === 'review' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
+      'Completed. The super admin will check both photos and pay you.') : null;
+    const locked = m.stage === 'paid';
+    return h('div', { class: 'wrap' }, top, approved, sentBack, paid, review, welcome, poster,
+      photoStep(m, 'masjid', 1, 'Masjid photo', 'A clear photo of the front of the masjid, with its name board if there is one. Keep the masjid in the middle. It shows in the app after the super admin checks it.', false, locked),
+      photoStep(m, 'poster', 2, 'Photo of the QR poster on the wall', 'After you stick the poster, take a photo where the poster and the masjid wall are both visible.', !m.masjidPhoto, locked),
+      h('div', { class: 'card', style: 'flex-direction:row;align-items:center;border-style:dashed' },
+        h('span', { class: 'stepno' }, icon(I.rupee, 16)),
+        h('span', { class: 'meta' }, 'When both photos are uploaded, the masjid is Completed. The super admin checks them and pays you.')));
+  }
+
+  function geoLine(dist) {
+    if (dist === null || dist === undefined) return h('div', { class: 'geo far' }, icon(I.pin, 16), 'Location not shared with this photo');
+    return h('div', { class: 'geo' + (dist > FAR ? ' far' : '') }, icon(I.pin, 16), dist + ' m from the masjid pin' + (dist > FAR ? ' (far)' : ''));
+  }
+
+  function photoStep(m, kind, n, title, help, waiting, locked) {
+    const key = m.id + '/' + kind;
+    const have = kind === 'masjid' ? m.masjidPhoto : m.posterPhoto;
+    const draft = S.drafts[key];
+    const state = have ? 'done' : waiting ? '' : 'cur';
+    const head = h('div', { class: 'row', style: 'align-items:center' },
+      h('span', { class: 'stepno ' + state }, have ? icon(I.check, 16) : String(n)),
+      h('div', { class: 'grow' }, h('span', { class: 'name' }, title),
+        h('span', { class: 'small' }, have ? 'Uploaded ' + dateText(have.at) : waiting ? 'Opens after the masjid photo' : 'Do this now')));
+    const kids = [head];
+    if (waiting) {
+      kids.push(h('span', { class: 'meta' }, help), h('button', { class: 'btn btn-line', type: 'button', disabled: true }, icon(I.lock), 'Upload'));
+    } else if (draft) {
+      kids.push(h('img', { class: 'photo', src: draft.preview, alt: title + ' preview' }),
+        draft.geoNote ? h('div', { class: 'geo far' }, icon(I.pin, 16), draft.geoNote) : h('div', { class: 'geo' }, icon(I.pin, 16), 'Location saved with this photo'),
+        h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' },
+          h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) }, icon(I.cam), 'Retake'),
+          h('button', { class: 'btn btn-gold', type: 'button', disabled: !!S.busy, onclick: () => uploadPhoto(m.id, kind) }, S.busy === key ? 'Uploading…' : 'Upload')));
+    } else if (have) {
+      kids.push(h('img', { class: 'photo', src: have.url, alt: title, loading: 'lazy' }), geoLine(have.distance),
+        locked ? null : h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) }, icon(I.cam), 'Replace photo'));
+    } else {
+      kids.push(h('span', { class: 'meta' }, help),
+        h('button', { class: 'btn btn-gold', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) },
+          icon(I.cam, 20), S.busy === key + '/prep' ? 'Getting photo and location…' : 'Take photo'));
+    }
+    return h('div', { class: 'card' + (state === 'cur' ? ' cur' : '') }, kids);
+  }
+
+  function approveSheet(r) {
+    const labels = ['I registered this masjid myself', 'I met the Imam, Moazzam or a committee member', 'Name and map location are correct'];
+    const all = S.checks.every(Boolean);
+    const close = () => { S.approving = null; render(); };
+    return h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === e.currentTarget && !S.busy) close(); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Approve ' + r.name },
+        h('span', { class: 'title' }, 'Approve ' + (r.name || 'this masjid') + '?'),
+        h('span', { class: 'meta' }, 'When you approve, it goes live in the app and gets its Moazzam login and QR poster. The masjid becomes yours.'),
+        r.possibleDuplicate ? h('div', { class: 'geo far' }, 'This may be a masjid we already have. Approve only if you checked it is a different masjid.')
+          : h('div', { class: 'geo' }, icon(I.check, 16), 'No similar masjid found nearby'),
+        labels.map((label, i) => h('label', { class: 'check' },
+          h('input', { type: 'checkbox', checked: S.checks[i], onchange: (e) => { S.checks[i] = e.target.checked; render(); } }), label)),
+        h('button', { class: 'btn btn-green', type: 'button', style: 'min-height:52px', disabled: !all || !!S.busy,
+          onclick: async () => {
+            S.busy = 'approve'; render();
+            try {
+              const out = await api('approve', { id: r.id });
+              S.approving = null;
+              S.welcome = { id: out.id, phone: out.phone, message: out.message, fresh: true };
+              S.tab = 'mine';
+              await load(true);
+            } catch (e) {
+              toast(e.message);
+              if (/already approved/i.test(e.message)) { S.approving = null; load(true); }
+            }
+            S.busy = null; render();
+          } }, S.busy === 'approve' ? 'Approving…' : 'Approve and create login'),
+        h('button', { class: 'btn btn-text', type: 'button', disabled: !!S.busy, onclick: close }, 'Not now')));
+  }
+
+  function welcomeSheet(w) {
+    const close = () => { S.welcome = null; render(); };
+    return h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Welcome message' },
+        w.fresh ? h('div', { class: 'geo' }, icon(I.check, 16), w.id + ' is live in the app') : null,
+        h('span', { class: 'title' }, 'Send the welcome message'),
+        h('div', { class: 'msg' }, w.message),
+        w.phone ? h('a', { class: 'btn btn-wa', href: waLink(w.phone, w.message), target: '_blank', rel: 'noopener',
+          onclick: () => { api('welcome', { id: w.id, mark: true }).then(() => load(true)).catch(() => {}); } }, icon(I.wa), 'Send on WhatsApp')
+          : h('span', { class: 'meta' }, 'This registration has no phone number. Share the username yourself.'),
+        h('button', { class: 'btn btn-text', type: 'button', onclick: close }, 'Close')));
+  }
+
+  function fromHash() {
+    const x = location.hash.replace(/^#/, '');
+    S.open = x.startsWith('m/') ? decodeURIComponent(x.slice(2)) : null;
+    if (S.open || x === 'mine') S.tab = 'mine';
+  }
+  window.addEventListener('hashchange', () => { fromHash(); render(); });
+  fromHash();
+  render();
+  if (S.session) load();
+})();
