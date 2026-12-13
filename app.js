@@ -297,12 +297,17 @@
   // How fresh a masjid's timings are. Last update = last change of Azan/Jamat
   // (recorded since Dec 2026) or, if later, the last time the Moazzam saved.
   // Saved only at approval time = never updated since registration.
+  // Days since a masjid last changed or saved its timings: green up to
+  // GREEN_DAYS, amber until RED_DAYS, red from RED_DAYS.
+  const GREEN_DAYS = 5;
+  const RED_DAYS = 12;
+
   function health(m) {
     const last = Math.max(m.changedAt || 0, m.savedAt || 0) || null;
     const onlyAtApproval = m.registeredAt && !m.changedAt && m.savedAt && Math.abs(m.savedAt - m.registeredAt) < 15 * 60 * 1000;
     if (!last || onlyAtApproval) return { kind: 'never', days: null, last: null };
     const days = Math.max(0, Math.floor((Date.now() - last) / DAY));
-    return { kind: days > 30 ? 'red' : days > 14 ? 'amber' : 'green', days, last };
+    return { kind: days >= RED_DAYS ? 'red' : days > GREEN_DAYS ? 'amber' : 'green', days, last };
   }
   const KIND_TEXT = { green: 'Up to date', amber: 'Check soon', red: 'Not updating', never: 'Never updated' };
   function agoText(hl) {
@@ -450,9 +455,9 @@
     }, h('span', { class: 'l' }, h('i'), label), h('strong', null, value), h('small', null, sub));
     const stats = h('div', { class: 'dstats' },
       card('All masjids', realAll.length, 'registered in the app' + (all.length > realAll.length ? ' (test masjids not counted)' : ''), 'var(--gold-text)', 'all'),
-      card('Up to date', counts.green, 'updated in the last 14 days', 'var(--green)', 'green'),
-      card('Check soon', n('amber'), 'no update for 15 to 30 days', 'var(--amber)', 'attention'),
-      card('Not updating', n('red') + n('never'), 'over 30 days, or never', 'var(--red)', 'attention'));
+      card('Up to date', counts.green, 'updated in the last ' + GREEN_DAYS + ' days', 'var(--green)', 'green'),
+      card('Check soon', n('amber'), 'no update for ' + (GREEN_DAYS + 1) + ' to ' + (RED_DAYS - 1) + ' days', 'var(--amber)', 'attention'),
+      card('Not updating', n('red') + n('never'), RED_DAYS + ' days or more, or never', 'var(--red)', 'attention'));
     const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filter masjids' },
       [['attention', 'Needs attention'], ['all', 'All'], ['green', 'Up to date'], ['never', 'Never updated']].map(([k, label]) =>
         h('button', { type: 'button', role: 'tab', 'aria-selected': f === k ? 'true' : 'false', onclick: setF(k) }, label + ' · ' + counts[k])));
@@ -487,8 +492,8 @@
         h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col' }, 'Timings last updated'), h('th', { scope: 'col', class: 'n' }, 'Followers'),
         h('th', { scope: 'col' }, 'Contact from registration'), h('th', { scope: 'col', class: 'n' }, 'Reach out'))),
       h('tbody', { id: 'dash-rows' }, rows)))
-      : h('div', { class: 'empty' }, f === 'attention' ? 'Every masjid updated its timings in the last 14 days.' : 'No masjids here.');
-    const legend = h('p', { class: 'meta' }, 'Green: updated in the last 14 days · Amber: 15 to 30 days · Red: more than 30 days, or never updated since registration.');
+      : h('div', { class: 'empty' }, f === 'attention' ? 'Every masjid updated its timings in the last ' + GREEN_DAYS + ' days.' : 'No masjids here.');
+    const legend = h('p', { class: 'meta' }, 'Green: updated in the last ' + GREEN_DAYS + ' days · Amber: ' + (GREEN_DAYS + 1) + ' to ' + (RED_DAYS - 1) + ' days · Red: ' + RED_DAYS + ' days or more, or never updated since registration.');
     return [head, stats, tools, table, legend];
   }
 
@@ -1600,7 +1605,7 @@
     if (pending.length) items.push(item('#/registrations', true, h('b', null, pending.length + ' registration' + (pending.length === 1 ? '' : 's')), pending.slice(0, 3).map((x) => x.name).join(', ')));
     if (d.azans.length) items.push(item('#/azan', true, h('b', null, d.azans.length + ' Azan' + (d.azans.length === 1 ? '' : 's') + ' waiting for approval')));
     if (delPending.length) items.push(item('#/deletions', true, h('b', null, delPending.length + ' account deletion request' + (delPending.length === 1 ? '' : 's')), 'Do it within 7 days'));
-    if (notUpdating.length) items.push(item('#/dashboard', false, [h('b', null, notUpdating.length + ' masjid' + (notUpdating.length === 1 ? '' : 's')), ' not updating timings'], 'Over 30 days since last change, or never'));
+    if (notUpdating.length) items.push(item('#/dashboard', false, [h('b', null, notUpdating.length + ' masjid' + (notUpdating.length === 1 ? '' : 's')), ' not updating timings'], '' + RED_DAYS + ' days or more since last change, or never'));
     if (offersSoon.length) items.push(item('#/promo', false, [h('b', null, offersSoon.length + ' offer' + (offersSoon.length === 1 ? '' : 's')), ' ending in 3 days'], offersSoon.map((o) => o.business).join(', ')));
     const attention = h('section', { class: 'card att-card' }, h('h2', null, 'Needs your attention'),
       items.length ? items : h('p', { class: 'meta', style: 'margin:0' }, 'All clear. Nothing is waiting for you.'));
