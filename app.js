@@ -881,6 +881,7 @@
         r.status !== 'pending' ? h('span', { class: 'pill ' + (r.status === 'approved' ? 'ok' : 'no') }, r.status) : null,
         dup ? h('span', { class: 'pill dup' }, '⚠ POSSIBLE DUPLICATE') : null,
         r.addedByAdmin ? h('span', { class: 'pill' }, 'Added by admin') : null,
+        r.teamMember ? h('span', { class: 'pill', title: 'Registered with this team code: it shows in that team member\'s Pending approval' }, 'Team ' + r.teamMember) : null,
         r.lat && r.lng ? h('a', { href: 'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target: '_blank', rel: 'noopener' }, 'See on map') : null),
       dup ? h('div', { class: 'dupbox' },
         h('span', null, 'Matching name in the same PIN code / area, city and state:'),

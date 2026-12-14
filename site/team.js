@@ -266,8 +266,8 @@
         h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'mine' ? '#mine' : '#'); render(); } }, label)));
     let list;
     if (S.tab === 'pending') {
-      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'All new registrations from the app. Approve only the masjids you registered: once you approve, the masjid is yours and leaves everyone else\'s list.'),
-        d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, 'No registrations waiting.')];
+      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'Masjids registered in the app with your team code. To add one here, open Register Mosque in the app, tap the small dot under Submit (or double-tap the title) and type your username.'),
+        d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, 'No registrations with your team code are waiting.')];
     } else {
       list = d.masjids.length ? d.masjids.map(masjidCard) : h('div', { class: 'empty' }, 'Masjids you approve appear here.');
     }
