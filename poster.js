@@ -79,7 +79,7 @@
 
   async function load() {
     const id = new URLSearchParams(location.search).get('m');
-    if (!id) { msg.textContent = 'This link is missing the masjid code.'; return; }
+    if (!id) { msg.textContent = 'This link is missing the masjid code.'; if (EMBED) window.parent.postMessage({ type: 'sw-poster', ok: false }, '*'); return; }
     let info;
     try {
       const res = await fetch(window.ADMIN_CONFIG.apiUrl, {
@@ -90,6 +90,7 @@
       if (!res.ok || !info.ok) throw new Error(info.error || 'Not found');
     } catch (e) {
       msg.textContent = 'Could not load this masjid. ' + (e.message || '');
+      if (EMBED) window.parent.postMessage({ type: 'sw-poster', ok: false }, '*');
       return;
     }
     const name = info.name || id;
@@ -110,12 +111,10 @@
     window.addEventListener('resize', fit);
     await document.fonts.ready;
     btn.disabled = false;
+    if (EMBED) sendToParent();
   }
 
-  btn.addEventListener('click', async () => {
-    const label = btn.querySelector('span');
-    btn.disabled = true;
-    label.textContent = 'Preparing…';
+  async function makeBlob() {
     const poster = $('poster');
     const saved = poster.style.transform;
     try {
@@ -127,6 +126,30 @@
       await htmlToImage.toCanvas(poster, { ...opts, pixelRatio: 0.25 });
       const blob = await htmlToImage.toBlob(poster, { ...opts, pixelRatio: 2 });
       if (!blob) throw new Error('empty');
+      return blob;
+    } finally {
+      poster.style.transform = saved;
+    }
+  }
+
+  // Opened inside another page (the team portal) with ?embed=1: draw the
+  // PNG straight away and hand it to that page, which saves it.
+  const EMBED = new URLSearchParams(location.search).get('embed') === '1' && window.parent !== window;
+  async function sendToParent() {
+    try {
+      const blob = await makeBlob();
+      window.parent.postMessage({ type: 'sw-poster', ok: true, blob, name: fileName }, '*');
+    } catch (e) {
+      window.parent.postMessage({ type: 'sw-poster', ok: false }, '*');
+    }
+  }
+
+  btn.addEventListener('click', async () => {
+    const label = btn.querySelector('span');
+    btn.disabled = true;
+    label.textContent = 'Preparing…';
+    try {
+      const blob = await makeBlob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -139,7 +162,6 @@
     } catch (e) {
       label.textContent = 'Try again';
     }
-    poster.style.transform = saved;
     btn.disabled = false;
     setTimeout(() => { label.textContent = 'Download'; }, 2500);
   });

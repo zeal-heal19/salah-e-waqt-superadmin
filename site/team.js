@@ -50,6 +50,7 @@
   const I = {
     back: '<path d="M15 5l-7 7 7 7"></path>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"></path>',
+    gallery: '<rect x="3.5" y="5" width="17" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.6"></circle><path d="M20.5 16l-5-5-8 8"></path>',
     cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle>',
     dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path>',
     pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle>',
@@ -161,8 +162,13 @@
     });
   }
 
-  function pickPhoto(id, kind) {
-    const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'sr' });
+  // camera: take a new photo (with the phone's location now).
+  // Otherwise choose one from the gallery: no location is sent, because
+  // where the phone is now says nothing about where the photo was taken.
+  function pickPhoto(id, kind, camera) {
+    const input = camera
+      ? h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'sr' })
+      : h('input', { type: 'file', accept: 'image/*', class: 'sr' });
     input.addEventListener('change', async () => {
       const file = input.files && input.files[0];
       input.remove();
@@ -171,9 +177,11 @@
       S.busy = key + '/prep';
       render();
       try {
-        const [img, geo] = await Promise.all([shrink(file), where()]);
+        const [img, geo] = await Promise.all([shrink(file), camera ? where() : Promise.resolve(null)]);
         S.drafts[key] = Object.assign(img, geo || { lat: null, lng: null }, {
-          geoNote: geo ? null : 'Location is off. Turn on location for this website so we can confirm you are at the masjid.' });
+          camera: !!camera,
+          geoNote: geo ? null : camera ? 'Location is off. Turn on location for this website so we can confirm you are at the masjid.'
+            : 'Photo from the gallery: its location is not checked.' });
       } catch (e) {
         toast(e.message || 'Could not read this photo.');
       }
@@ -318,8 +326,9 @@
         } }, icon(I.wa), m.welcomeSent ? 'Send again' : 'Send welcome on WhatsApp'));
     const poster = h('div', { class: 'card' },
       h('span', { class: 'name' }, 'QR poster for this masjid'),
-      h('span', { class: 'meta' }, 'Open it and tap Download to save the PNG. Print on A4 and stick it on the masjid wall.'),
-      h('a', { class: 'btn btn-line', href: m.posterUrl, target: '_blank', rel: 'noopener' }, icon(I.dl), 'Get the poster PNG'));
+      h('span', { class: 'meta' }, 'Tap to save the PNG on your phone. Print it on A4 and stick it on the masjid wall.'),
+      h('button', { class: 'btn btn-line', type: 'button', disabled: S.busy === 'poster', onclick: () => downloadPoster(m) },
+        icon(I.dl), S.busy === 'poster' ? 'Preparing the poster…' : 'Download poster PNG'));
     const sentBack = m.sentBackNote ? h('div', { class: 'note' }, h('b', null, 'Sent back by the super admin: '), m.sentBackNote) : null;
     const paid = m.stage === 'paid' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
       'Paid ' + dateText(m.paidAt) + (m.amount ? ' · ₹' + m.amount : '') + '. JazakAllah khair!') : null;
@@ -334,9 +343,48 @@
         h('span', { class: 'meta' }, 'When both photos are uploaded, the masjid is Completed. The super admin checks them and pays you.')));
   }
 
+  // The poster is drawn by the poster page, opened hidden inside this one;
+  // it hands back the PNG, which is saved straight away. If that fails,
+  // the poster page opens so it can be downloaded there.
+  function downloadPoster(m) {
+    if (S.busy) return;
+    S.busy = 'poster'; render();
+    const POSTER_ORIGIN = new URL(m.posterUrl).origin;
+    const frame = h('iframe', { src: m.posterUrl + '&embed=1', title: 'Poster', 'aria-hidden': 'true', tabindex: '-1',
+      style: 'position:fixed;left:-3000px;top:0;width:1240px;height:1754px;border:0;opacity:0;pointer-events:none' });
+    let done = false;
+    const finish = (blob, name) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('message', onMsg);
+      clearTimeout(timer);
+      frame.remove();
+      S.busy = null; render();
+      if (!blob) { toast('Could not prepare the poster here. Opening the poster page.'); window.open(m.posterUrl, '_blank', 'noopener'); return; }
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: name || ('Salah-e-Waqt poster ' + m.id + '.png') });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 20000);
+      toast('Poster saved. Check your Downloads.');
+    };
+    const onMsg = (e) => {
+      if (e.origin !== POSTER_ORIGIN || !e.data || e.data.type !== 'sw-poster') return;
+      finish(e.data.ok ? e.data.blob : null, e.data.name);
+    };
+    const timer = setTimeout(() => finish(null), 45000);
+    window.addEventListener('message', onMsg);
+    document.body.append(frame);
+  }
+
   function geoLine(dist) {
     if (dist === null || dist === undefined) return h('div', { class: 'geo far' }, icon(I.pin, 16), 'Location not shared with this photo');
     return h('div', { class: 'geo' + (dist > FAR ? ' far' : '') }, icon(I.pin, 16), dist + ' m from the masjid pin' + (dist > FAR ? ' (far)' : ''));
+  }
+
+  function twoPick(id, kind, cls) {
+    return h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' },
+      h('button', { class: 'btn ' + cls, type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(id, kind, true) }, icon(I.cam, 20), 'Take photo'),
+      h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(id, kind, false) }, icon(I.gallery, 20), 'From gallery'));
   }
 
   function photoStep(m, kind, n, title, help, waiting, locked) {
@@ -355,15 +403,17 @@
       kids.push(h('img', { class: 'photo', src: draft.preview, alt: title + ' preview' }),
         draft.geoNote ? h('div', { class: 'geo far' }, icon(I.pin, 16), draft.geoNote) : h('div', { class: 'geo' }, icon(I.pin, 16), 'Location saved with this photo'),
         h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' },
-          h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) }, icon(I.cam), 'Retake'),
+          h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind, draft.camera) },
+            icon(draft.camera ? I.cam : I.gallery), draft.camera ? 'Retake' : 'Choose another'),
           h('button', { class: 'btn btn-gold', type: 'button', disabled: !!S.busy, onclick: () => uploadPhoto(m.id, kind) }, S.busy === key ? 'Uploading…' : 'Upload')));
     } else if (have) {
       kids.push(h('img', { class: 'photo', src: have.url, alt: title, loading: 'lazy' }), geoLine(have.distance),
-        locked ? null : h('button', { class: 'btn btn-line', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) }, icon(I.cam), 'Replace photo'));
+        locked ? null : h('span', { class: 'small' }, 'Replace photo:'),
+        locked ? null : twoPick(m.id, kind, 'btn-line'));
     } else {
       kids.push(h('span', { class: 'meta' }, help),
-        h('button', { class: 'btn btn-gold', type: 'button', disabled: !!S.busy, onclick: () => pickPhoto(m.id, kind) },
-          icon(I.cam, 20), S.busy === key + '/prep' ? 'Getting photo and location…' : 'Take photo'));
+        S.busy === key + '/prep' ? h('button', { class: 'btn btn-gold', type: 'button', disabled: true }, 'Getting the photo…')
+          : twoPick(m.id, kind, 'btn-gold'));
     }
     return h('div', { class: 'card' + (state === 'cur' ? ' cur' : '') }, kids);
   }
@@ -404,7 +454,11 @@
       h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Welcome message' },
         w.fresh ? h('div', { class: 'geo' }, icon(I.check, 16), w.id + ' is live in the app') : null,
         h('span', { class: 'title' }, 'Send the welcome message'),
-        h('div', { class: 'msg' }, w.message),
+        h('div', { class: 'login-box' },
+          h('span', { class: 'small' }, 'Moazzam username'),
+          h('b', { class: 'big-user' }, w.id),
+          h('span', { class: 'meta' }, 'Password: the same password they typed when they registered the masjid.')),
+        h('span', { class: 'small' }, 'The WhatsApp message has the username, the password note and the app link.'),
         w.phone ? h('a', { class: 'btn btn-wa', href: waLink(w.phone, w.message), target: '_blank', rel: 'noopener',
           onclick: () => { api('welcome', { id: w.id, mark: true }).then(() => load(true)).catch(() => {}); } }, icon(I.wa), 'Send on WhatsApp')
           : h('span', { class: 'meta' }, 'This registration has no phone number. Share the username yourself.'),

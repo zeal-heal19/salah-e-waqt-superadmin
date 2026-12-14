@@ -67,3 +67,7 @@ a { color: var(--gold-text); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; transition: .2s; background: #1C1C1E; color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; z-index: 20; border: 1px solid var(--line); pointer-events: none; }
 #toast.show { opacity: 1; transform: translateX(-50%); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.login-box { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 16px 12px; border-radius: 16px;
+  background: rgba(0,0,0,0.22); border: 1px solid rgba(212,175,55,0.35); }
+.big-user { font-size: 30px; font-weight: 800; letter-spacing: .5px; color: #F3D77A; word-break: break-all; user-select: all; }
