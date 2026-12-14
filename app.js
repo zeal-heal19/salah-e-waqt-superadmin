@@ -1444,6 +1444,24 @@
       '\nUsername: ' + username + '\nPassword: ' + password + '\n\nPlease keep this password private.';
   }
 
+  // A file button for a payment QR picture (shrunk if big).
+  function qrPickButton(label, done) {
+    const input = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, onchange: async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      try { done(await readImage(f)); } catch (ex) { toast(ex.message); }
+    } });
+    return h('span', null, input, h('button', { class: 'btn btn-line', type: 'button', onclick: () => input.click() }, label));
+  }
+
+  async function setMemberQr(m, img) {
+    try {
+      const out = await teamApi('adminSetQr', img ? { username: m.username, qrBase64: img.base64, qrType: img.type } : { username: m.username });
+      m.qrUrl = out.qrUrl; toast(img ? 'Payment QR saved.' : 'Payment QR removed.');
+    } catch (e) { toast(e.message); }
+    render();
+  }
+
   function teamView() {
     const head = h('div', { class: 'head' },
       h('div', null, h('h1', null, 'Marketing team'),
@@ -1493,14 +1511,21 @@
           h('div', { class: 'actions', style: 'flex-wrap:nowrap' },
             h('input', { id: 'tpass', value: T.password, maxlength: 64, style: 'flex:1;min-width:0', oninput: (e) => { T.password = e.target.value; } }),
             h('button', { class: 'btn btn-line', type: 'button', onclick: () => { T.password = teamPassword(); render(); } }, 'Make one'))),
+        h('div', { class: 'field' }, h('span', { class: 'lbl', style: 'font-size:13px' }, 'Payment QR (optional)'),
+          h('span', { class: 'meta' }, 'Their UPI QR (from GPay, PhonePe, Paytm…). You see it when you pay them.'),
+          h('div', { class: 'actions' },
+            T.qr ? h('img', { src: T.qr.url, alt: 'Payment QR', style: 'width:96px;height:96px;object-fit:contain;background:#fff;border-radius:10px' }) : null,
+            qrPickButton(T.qr ? 'Change QR' : 'Add payment QR', (img) => { T.qr = img; render(); }),
+            T.qr ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { T.qr = null; render(); } }, 'Remove') : null)),
         h('div', { class: 'actions', style: 'justify-content:flex-end' },
           h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { T.adding = false; render(); } }, 'Cancel'),
           h('button', { class: 'btn btn-green', type: 'button', disabled: S.busy === 'teamAdd', onclick: async () => {
             S.busy = 'teamAdd'; render();
             try {
-              const out = await teamApi('adminAddMember', { name: T.name, phone: T.phone, username: T.username || t.nextUsername, password: T.password });
+              const out = await teamApi('adminAddMember', Object.assign({ name: T.name, phone: T.phone, username: T.username || t.nextUsername, password: T.password },
+                T.qr ? { qrBase64: T.qr.base64, qrType: T.qr.type } : {}));
               T.made = { name: out.name, username: out.username, phone: out.phone, password: T.password };
-              Object.assign(T, { adding: false, name: '', phone: '', username: '', password: teamPassword() });
+              Object.assign(T, { adding: false, name: '', phone: '', username: '', password: teamPassword(), qr: null });
               S.team = null; loadTeam();
             } catch (e) { toast(e.message); }
             S.busy = null; render();
@@ -1513,8 +1538,10 @@
     const count = (n, label, color) => h('div', { class: 'stat', style: 'padding:10px;min-width:92px' }, h('span', null, label), h('strong', { style: 'font-size:20px' + (color ? ';color:' + color : '') }, n));
     const members = t.members.length ? t.members.map((m) => h('section', { class: 'card' + (m.active ? '' : ' dim') },
       h('div', { class: 'row' },
+        m.qrUrl ? h('a', { href: m.qrUrl, target: '_blank', rel: 'noopener', 'aria-label': 'Open the payment QR of ' + m.name, style: 'flex:none' },
+          h('img', { src: m.qrUrl, alt: '', style: 'width:56px;height:56px;object-fit:contain;background:#fff;border-radius:8px;display:block' })) : null,
         h('div', { class: 'grow' }, h('span', { class: 'title' }, m.name + (m.active ? '' : ' (login off)')),
-          h('span', { class: 'meta' }, m.username + ' · ' + phoneText(m.phone))),
+          h('span', { class: 'meta' }, m.username + ' · ' + phoneText(m.phone) + (m.qrUrl ? '' : ' · no payment QR'))),
         h('div', { class: 'actions' },
           count(m.counts.progress + m.counts.sentBack, 'In progress'), count(m.counts.review, 'To pay', '#9BE0B8'), count(m.counts.paid, 'Paid'))),
       h('div', { class: 'actions' },
@@ -1525,6 +1552,8 @@
           try { await teamApi('adminResetPassword', { username: m.username, password: pw }); T.made = { name: m.name, username: m.username, phone: m.phone, password: pw, reset: true }; window.scrollTo(0, 0); } catch (e) { toast(e.message); }
           render();
         } }, 'Reset password'),
+        qrPickButton(m.qrUrl ? 'Change payment QR' : 'Add payment QR', (img) => setMemberQr(m, img)),
+        m.qrUrl ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { if (confirm('Remove the payment QR of ' + m.name + '?')) setMemberQr(m, null); } }, 'Remove QR') : null,
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => {
           if (m.active && !confirm('Turn off the login of ' + m.name + '? They are signed out at once.')) return;
           try { await teamApi('adminSetActive', { username: m.username, active: !m.active }); m.active = !m.active; toast(m.active ? 'Login turned on.' : 'Login turned off.'); } catch (e) { toast(e.message); }
@@ -1566,9 +1595,19 @@
         h('span', { class: 'grow title' }, picked.length + ' masjid' + (picked.length === 1 ? '' : 's') + (t.rate !== null ? ' × ₹' + t.rate : '')),
         t.rate !== null ? h('strong', { style: 'color:var(--gold-text);font-size:20px' }, '₹' + picked.length * t.rate) : null),
       h('button', { class: 'btn btn-green', type: 'button', disabled: !picked.length || S.busy === 'teamPay', onclick: async () => {
-        if (!confirm('Approve the photos and mark ' + picked.length + ' as paid?\n\nThe masjid photos go live in the app now. Pay by UPI or bank yourself.')) return;
+        if (!confirm('Approve the photos and mark ' + picked.length + ' as paid?\n\nThe masjid photos go live in the app now. Next you see the payment QR to pay them.')) return;
         S.busy = 'teamPay'; render();
-        try { const out = await teamApi('adminApprovePay', { ids: picked.map((x) => x.id) }); toast(out.done + ' marked paid.'); T.picked = {}; S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+        const pay = {};
+        picked.forEach((x) => { const p = pay[x.member] || (pay[x.member] = { member: x.member, name: x.memberName, n: 0, masjids: [] }); p.n++; p.masjids.push(x.name); });
+        try {
+          const out = await teamApi('adminApprovePay', { ids: picked.map((x) => x.id) });
+          toast(out.done + ' marked paid.');
+          T.paySheet = Object.values(pay).map((p) => {
+            const m = t.members.find((mm) => mm.username === p.member) || {};
+            return Object.assign(p, { qrUrl: m.qrUrl || null, phone: m.phone || '', amount: t.rate !== null ? p.n * t.rate : null });
+          });
+          T.picked = {}; S.team = null; loadTeam(); window.scrollTo(0, 0);
+        } catch (e) { toast(e.message); }
         S.busy = null; render();
       } }, S.busy === 'teamPay' ? 'Working…' : 'Approve photos and mark ' + picked.length + ' as paid'),
       h('span', { class: 'meta' }, 'The masjid photo becomes the masjid\'s picture in app search and on its Salah screen only when you approve here.')) : null;
@@ -1581,7 +1620,22 @@
         h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · approved ' + dateText(x.approvedAt) + (x.welcomeSent ? '' : ' · welcome not sent'))),
         h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage)))) : null;
 
-    return [head, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
+    // After approving: who to pay now, with their payment QR to scan.
+    const paySheet = T.paySheet ? h('section', { class: 'card', style: 'border-color:rgba(76,175,122,0.6)' },
+      h('span', { class: 'title', style: 'color:#9BE0B8' }, 'Approved. Pay now'),
+      h('span', { class: 'meta' }, 'Scan the QR with your UPI app (GPay, PhonePe, Paytm…) and pay the amount shown.'),
+      T.paySheet.map((p) => h('div', { class: 'row', style: 'gap:16px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:14px;background:rgba(0,0,0,0.22)' },
+        p.qrUrl ? h('a', { href: p.qrUrl, target: '_blank', rel: 'noopener', style: 'flex:none' },
+          h('img', { src: p.qrUrl, alt: 'Payment QR of ' + p.name, style: 'width:240px;max-width:70vw;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:14px;display:block' }))
+          : h('div', { class: 'empty', style: 'width:240px;max-width:70vw' }, 'No payment QR saved for ' + p.name + '. Pay by their mobile number, or add their QR in Team members.'),
+        h('div', { class: 'grow', style: 'display:flex;flex-direction:column;gap:6px;min-width:180px' },
+          h('span', { class: 'title' }, p.name),
+          p.amount !== null ? h('strong', { style: 'color:var(--gold-text);font-size:28px' }, '₹' + p.amount) : h('span', { class: 'meta' }, 'Set the payment per masjid to see the amount.'),
+          h('span', { class: 'meta' }, p.n + ' masjid' + (p.n === 1 ? '' : 's') + ': ' + p.masjids.join(', ')),
+          p.phone ? h('span', { class: 'meta' }, 'Mobile ' + phoneText(p.phone)) : null))),
+      h('button', { class: 'btn btn-line', type: 'button', style: 'align-self:flex-start', onclick: () => { T.paySheet = null; render(); } }, 'Done, I have paid')) : null;
+
+    return [head, paySheet, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
       h('h2', { style: 'margin:8px 0 0;font-size:18px' }, 'Team members'), members,
       h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,
       progressList];
