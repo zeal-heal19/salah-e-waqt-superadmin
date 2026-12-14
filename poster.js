@@ -12,6 +12,30 @@
   const msg = $('msg');
   const btn = $('dl');
   let fileName = 'masjid-poster.png';
+  const WEIGHTS = [400, 500, 600, 700, 800];
+  let fontCss = null;
+
+  const toDataUrl = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error('load'); return r.blob(); })
+    .then((b) => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }));
+
+  // Phones often drew the PNG before the font or logo had loaded
+  // (text in a fallback font overlapped, the logo was missing). So the
+  // fonts and logo are made part of the page itself before drawing.
+  async function prepare() {
+    if (!fontCss) {
+      const urls = await Promise.all(WEIGHTS.map((w) => toDataUrl('fonts/poppins-' + w + '.woff2')));
+      fontCss = WEIGHTS.map((w, i) => "@font-face{font-family:Poppins;font-style:normal;font-weight:" + w +
+        ";src:url(" + urls[i] + ") format('woff2');}").join('');
+    }
+    await Promise.all(WEIGHTS.map((w) => document.fonts.load(w + ' 40px Poppins')));
+    await document.fonts.ready;
+    const imgs = [...document.querySelectorAll('#poster img')];
+    if (imgs.some((i) => !i.src.startsWith('data:'))) {
+      const logo = await toDataUrl('poster-logo.png');
+      imgs.forEach((i) => { i.src = logo; });
+    }
+    await Promise.all(imgs.map((i) => (i.decode ? i.decode().catch(() => {}) : null)));
+  }
 
   function fit() {
     const scaler = $('scaler');
@@ -95,8 +119,14 @@
     const poster = $('poster');
     const saved = poster.style.transform;
     try {
+      await prepare();
       poster.style.transform = 'none';
-      const blob = await htmlToImage.toBlob(poster, { width: 1240, height: 1754, pixelRatio: 2, cacheBust: true });
+      const opts = { width: 1240, height: 1754, fontEmbedCSS: fontCss };
+      // A small first pass: iPhone Safari often leaves pictures out of the
+      // first drawing, the second one has them.
+      await htmlToImage.toCanvas(poster, { ...opts, pixelRatio: 0.25 });
+      const blob = await htmlToImage.toBlob(poster, { ...opts, pixelRatio: 2 });
+      if (!blob) throw new Error('empty');
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
