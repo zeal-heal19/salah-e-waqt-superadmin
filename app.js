@@ -678,6 +678,7 @@
           onclick: () => { S.phoneEdit = { id: m.id, value: m.phone ? String(m.phone).replace(/\D/g, '').slice(-10) : '', busy: false }; render();
             setTimeout(() => { const el = document.getElementById('pe-in'); if (el) el.focus(); }, 0); },
         }, m.phone ? 'Change number' : '+ Add number')),
+      photoCard(m),
       h('section', { class: 'mp-sec' },
         h('span', { class: 'lbl' }, 'Current timings in the app'),
         h('div', { class: 'tt head' }, h('span', null, 'Prayer'), h('span', null, 'Azan'), h('span', null, 'Jamat')),
@@ -691,6 +692,43 @@
           : 'For your own testing only. A test masjid is left out of follower totals and dashboard counts.'),
         h('button', { class: 'btn btn-line', type: 'button', onclick: () => setTest(m, !m.isTest) }, m.isTest ? 'Count it again (not a test masjid)' : 'Mark as test masjid')));
     return h('div', { class: 'mp-wrap' }, h('button', { type: 'button', class: 'mp-shade', onclick: closeMasjid, 'aria-label': 'Close details', tabindex: -1 }), panel);
+  }
+
+  // Masjid photo: shown as the masjid's picture in the app's search
+  // (a square from the middle) and on its Salah screen.
+  function photoCard(m) {
+    const busy = S.photoBusy === m.id;
+    const pick = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true,
+      onchange: async (e) => {
+        const f = e.target.files[0]; e.target.value = '';
+        if (!f) return;
+        try { await savePhoto(m, await readImage(f)); } catch (ex) { toast(ex.message); }
+      } });
+    return h('section', { class: 'mp-card' },
+      h('span', { class: 'lbl' }, 'Masjid photo'),
+      m.imageUrl
+        ? h('div', { style: 'display:flex;gap:12px;align-items:center' },
+          h('a', { href: m.imageUrl, target: '_blank', rel: 'noopener', style: 'flex:none', 'aria-label': 'Open the full photo' },
+            h('img', { src: m.imageUrl, alt: 'Photo of ' + m.name, style: 'width:72px;height:72px;object-fit:cover;border-radius:12px;display:block' })),
+          h('span', { class: 'meta' }, 'This is how it looks in search. Tap it to see the full photo.'))
+        : h('p', { class: 'meta', style: 'margin:0' }, 'No photo yet. Search shows the gold masjid icon.'),
+      h('small', { class: 'meta' }, 'Search shows a square from the middle of the photo, so keep the masjid in the centre.'),
+      pick,
+      h('div', { class: 'mp-two' },
+        h('button', { class: 'btn btn-gold', type: 'button', disabled: busy, onclick: () => pick.click() },
+          busy ? 'Uploading…' : m.imageUrl ? 'Change photo' : 'Upload photo'),
+        m.imageUrl ? h('button', { class: 'btn btn-line', type: 'button', disabled: busy,
+          onclick: () => { if (confirm('Remove the photo of ' + m.name + '?\n\nSearch will show the gold masjid icon again.')) savePhoto(m, null); } }, 'Remove') : null));
+  }
+
+  async function savePhoto(m, img) {
+    S.photoBusy = m.id; render();
+    try {
+      const r = await api('setMasjidPhoto', img ? { mosqueId: m.id, imageBase64: img.base64, imageType: img.type } : { mosqueId: m.id });
+      m.imageUrl = r.imageUrl || '';
+      toast(img ? 'Photo saved. It shows in search within a minute.' : 'Photo removed.');
+    } catch (e) { toast(e.message); }
+    S.photoBusy = null; render();
   }
 
   async function setTest(m, test) {
