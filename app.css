@@ -350,3 +350,8 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .vbar span { display: block; height: 12px; background: #B8922A; border-radius: 0 4px 4px 0; }
 .grow { flex-grow: 1; }
 .card.dim { opacity: .62; }
+
+/* WhatsApp bot switches */
+.tog { flex: none; width: 52px; height: 30px; border-radius: 999px; border: none; padding: 3px; background: rgba(255,255,255,0.2); display: flex; justify-content: flex-start; cursor: pointer; }
+.tog.on { background: var(--green); justify-content: flex-end; }
+.tog span { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: block; }

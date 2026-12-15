@@ -165,7 +165,7 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions', 'team'].includes(r) ? r : 'home';
+    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions', 'team', 'wabot'].includes(r) ? r : 'home';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -270,6 +270,7 @@
       nav('subscribers', 'Subscribers', I.people, null),
       nav('promo', 'Send promotion', I.megaphone, null),
       nav('team', 'Marketing team', I.people, S.team ? S.team.masjids.filter((x) => x.stage === 'review').length : null),
+      nav('wabot', 'WhatsApp bot', I.wa, S.wa && S.wa.bot && !S.wa.bot.connected ? 1 : null),
       nav('deletions', 'Account deletions', I.x, S.deletions ? S.deletions.filter((x) => x.status === 'pending').length : null),
       h('div', { class: 'who' },
         h('span', null, 'Signed in as ' + S.session.username),
@@ -283,6 +284,7 @@
     else if (r === 'promo') body = promoView(d);
     else if (r === 'deletions') body = deletionsView();
     else if (r === 'team') body = teamView();
+    else if (r === 'wabot') body = waView();
     else if (r === 'azan') body = azanView(d);
     else if (r === 'home') body = homeView(d);
     else body = dashboardView(d);
@@ -1444,6 +1446,101 @@
       p.masjids.map((n) => '*' + n + '*\nमस्जिद की फ़ोटो: ✅\nQR पोस्टर की फ़ोटो: ✅').join('\n\n') +
       '\n\nपूरा हो गया। जज़ाकल्लाह ख़ैर!';
   }
+  // ---------------------------------------------------------------- WhatsApp bot
+
+  function loadWa() {
+    if (S.waLoading) return;
+    S.waLoading = true;
+    api('waStatus').then((out) => { S.wa = out; S.waError = null; }).catch((e) => { S.waError = e.message; })
+      .finally(() => {
+        S.waLoading = false; render();
+        // While the QR is showing, keep it fresh (it changes every ~20 s).
+        clearTimeout(S.waTimer);
+        if (route() === 'wabot' && S.wa && (!S.wa.bot.connected)) S.waTimer = setTimeout(loadWa, 6000);
+      });
+  }
+  async function waSet(change) {
+    try { await api('waConfig', change); S.wa.config = Object.assign({}, S.wa.config, change); render(); loadWa(); }
+    catch (e) { toast(e.message); }
+  }
+  function waTime(t) {
+    if (!t) return '';
+    const d = new Date(t), now = new Date();
+    const same = d.toDateString() === now.toDateString();
+    return same ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  }
+  function waView() {
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'WhatsApp bot'),
+        h('p', { class: 'lead' }, 'Sends from the support number, linked like WhatsApp Web. Your phone keeps working.')),
+      h('button', { class: 'btn btn-line', type: 'button', onclick: () => loadWa() }, icon(I.refresh), 'Refresh'));
+    if (!S.wa) {
+      if (!S.waLoading && !S.waError) loadWa();
+      return [head, h('div', { class: 'loading' }, S.waError || 'Loading…'),
+        S.waError ? h('button', { class: 'btn btn-line', type: 'button', onclick: () => { S.waError = null; loadWa(); } }, 'Try again') : null];
+    }
+    const w = S.wa, b = w.bot, c = w.config;
+    let status;
+    if (!b.reachable) {
+      status = h('div', { class: 'card' },
+        h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'Bot server'), h('span', { class: 'pill no' }, 'Not reachable')),
+        h('p', { class: 'meta' }, 'The bot on Railway is not answering. Messages stay queued and go out when it is back. ' + (b.error ? '(' + b.error + ')' : '')));
+    } else if (!b.connected) {
+      status = h('div', { class: 'card' },
+        h('div', { class: 'row' }, h('h2', { class: 'grow' }, 'Link the support number'), h('span', { class: 'pill no' }, 'Not linked')),
+        b.qr ? h('img', { src: b.qr, alt: 'QR code to link WhatsApp', width: 260, height: 260, style: 'align-self:center;border-radius:14px;background:#fff;padding:8px' })
+          : h('div', { class: 'loading' }, 'Getting a QR code…'),
+        h('ol', { class: 'meta', style: 'margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px' },
+          h('li', null, 'On the phone with the support number, open WhatsApp Business.'),
+          h('li', null, 'Tap ⋮ → Linked devices → Link a device.'),
+          h('li', null, 'Scan this code. This page turns green by itself.')),
+        h('p', { class: 'faint' }, 'The code changes every 20 seconds; this page keeps it fresh.'));
+    } else {
+      status = h('div', { class: 'card' },
+        h('div', { class: 'row' },
+          h('div', { class: 'grow' }, h('span', { class: 'meta' }, 'Sending from'), h('h2', null, b.me ? '+' + b.me : 'Support number')),
+          c.paused ? h('span', { class: 'pill no' }, '● Paused') : h('span', { class: 'pill ok' }, '● Connected')),
+        h('div', { class: 'stats' },
+          h('div', { class: 'stat' }, h('span', null, 'Sent today'), h('strong', null, String(w.today.count))),
+          h('div', { class: 'stat' }, h('span', null, 'Daily limit'), h('strong', null, String(c.limit))),
+          h('div', { class: 'stat' }, h('span', null, 'Waiting to send'), h('strong', null, String(w.queued))),
+          h('div', { class: 'stat' }, h('span', null, 'Failed today'), h('strong', null, String(w.today.failed)))),
+        h('button', { class: 'btn ' + (c.paused ? 'btn-green' : 'btn-line'), type: 'button', onclick: () => waSet({ paused: !c.paused }) }, c.paused ? 'Turn the bot on' : 'Pause the bot'),
+        h('p', { class: 'faint' }, 'Pause stops every message straight away. Nothing is lost: they wait until you turn it on again.'),
+        w.lastError ? h('p', { class: 'meta', style: 'color:#FFC4C4' }, 'Last problem: ' + w.lastError) : null);
+    }
+    const tog = (key, title, text) => h('div', { class: 'card' },
+      h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' },
+        h('div', { class: 'grow' }, h('h2', null, title), h('p', { class: 'meta', style: 'margin:4px 0 0' }, text)),
+        h('button', { type: 'button', role: 'switch', 'aria-checked': c[key] ? 'true' : 'false', 'aria-label': title, class: 'tog' + (c[key] ? ' on' : ''), onclick: () => waSet({ [key]: !c[key] }) }, h('span'))));
+    const kinds = [h('h2', { style: 'margin:8px 0 0;font-size:16px;color:var(--gold-text)' }, 'What it sends by itself'),
+      tog('welcome', 'Masjid welcome', 'Right after a masjid is approved, by you or a team member: username, "use the password you set", Moazzam guide and poster. English.'),
+      tog('timing', 'Timing reminders', 'Amber masjids only (6 to 11 days without an update), every other day, at most 3 times. Masjids that never updated, and red masjids, are left out. Hindi. Checked every day at 9:45 am.')];
+    const safety = h('div', { class: 'card' }, h('h2', null, 'Safety'),
+      h('div', { class: 'row' }, h('span', { class: 'meta grow' }, 'Daily limit'),
+        h('select', { 'aria-label': 'Daily limit', onchange: (e) => waSet({ limit: Number(e.target.value) }) },
+          [5, 10, 15, 20].map((n) => h('option', { value: n, selected: Number(c.limit) === n ? 'selected' : null }, n + ' messages')))),
+      h('div', { class: 'row' }, h('span', { class: 'meta grow' }, 'Gap between messages'), h('strong', null, '1 to 4 minutes')),
+      h('div', { class: 'row' }, h('span', { class: 'meta grow' }, 'Sending hours'), h('strong', null, '10 am to 8 pm')),
+      h('div', { class: 'row' }, h('span', { class: 'meta grow' }, 'Same number'), h('strong', null, 'at most 1 reminder a day')));
+    const ST = { sent: ['Sent', '#9BE0B8'], queued: ['Waiting', 'var(--gold-text)'], failed: ['Failed', '#FFC4C4'], skipped: ['Skipped', 'var(--faint)'] };
+    const ERR = { not_on_whatsapp: 'number not on WhatsApp', bad_number: 'wrong number', 'switched off': 'switched off', 'too old': 'waited too long' };
+    const log = [h('h2', { style: 'margin:8px 0 0;font-size:16px;color:var(--gold-text)' }, 'Message log'),
+      w.log.length ? h('div', { class: 'card', style: 'gap:8px' }, w.log.map((x) => {
+        const st = ST[x.status] || [x.status, 'var(--faint)'];
+        const what = (x.kind === 'welcome' ? 'Masjid welcome' : 'Timing reminder' + (x.days ? ' · ' + x.days + ' days' : '')) + (x.error ? ' · ' + (ERR[x.error] || x.error) : '');
+        return h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:10px' },
+          h('span', { class: 'faint', style: 'width:64px;flex:none;font-size:12px' }, waTime(x.sentAt || x.createdAt)),
+          h('div', { class: 'grow', style: 'min-width:0' }, h('strong', { style: 'display:block;font-size:14px' }, x.name), h('span', { class: 'meta', style: 'font-size:12.5px' }, what)),
+          h('span', { style: 'font-size:12px;font-weight:600;color:' + st[1] }, st[0]));
+      })) : h('div', { class: 'empty' }, 'No messages yet.')];
+    const relink = b.reachable && b.connected ? h('button', { class: 'btn btn-ghost', type: 'button', onclick: async () => {
+      if (!confirm('Unlink the support number from the bot? You will need to scan a new QR code.')) return;
+      try { await api('waRelink'); toast('Unlinked. Scan the new code.'); loadWa(); } catch (e) { toast(e.message); }
+    } }, 'Unlink / link another number') : null;
+    return [head, status, kinds, safety, log, relink];
+  }
+
   function loadTeam() {
     if (S.teamLoading) return;
     S.teamLoading = true;
