@@ -1619,7 +1619,36 @@
       h('span', { class: 'title' }, 'In progress (' + progress.length + ')'),
       progress.map((x) => h('div', { class: 'row', style: 'gap:8px' },
         h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · approved ' + dateText(x.approvedAt) + (x.welcomeSent ? '' : ' · welcome not sent'))),
-        h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage)))) : null;
+        h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage),
+        h('button', { class: 'btn btn-ghost', type: 'button', style: 'height:36px;font-size:13px', onclick: async () => {
+          if (!confirm('Take ' + x.name + ' back from ' + x.memberName + '?\n\nIt leaves their list, and any photos they uploaded for it are deleted. The masjid itself stays live in the app.')) return;
+          try { await teamApi('adminUnassign', { id: x.id }); toast('Taken back.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+        } }, 'Take back')))) : null;
+
+    // Give a masjid that was live before the team portal to a team member.
+    const taken = new Set(t.masjids.map((x) => x.id));
+    const q = (T.findQ || '').trim().toLowerCase();
+    const free = S.data && S.data.masjids ? S.data.masjids.filter((m) => !m.isTest && !taken.has(m.id)) : [];
+    const found = q.length < 2 ? [] : free.filter((m) => (m.name + ' ' + m.id + ' ' + (m.area || '')).toLowerCase().includes(q)).slice(0, 8);
+    const giveTo = T.giveTo || (t.members.find((m) => m.active) || {}).username || '';
+    const assignCard = t.members.length ? h('section', { class: 'card' },
+      h('span', { class: 'title' }, 'Give an existing masjid to a team member'),
+      h('span', { class: 'meta' }, 'For masjids they registered before the team portal. It shows in their My masjids, and they send the welcome, put up the poster and upload both photos as usual.'),
+      h('div', { class: 'actions' },
+        h('select', { 'aria-label': 'Team member', style: 'height:44px;border-radius:12px;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.25);padding:0 10px',
+          onchange: (e) => { T.giveTo = e.target.value; render(); } },
+          t.members.map((m) => h('option', { value: m.username, selected: m.username === giveTo }, m.name + ' (' + m.username + ')'))),
+        h('div', { class: 'field', style: 'flex:1;min-width:200px' }, h('input', { id: 'tfind', type: 'text', value: T.findQ || '', placeholder: 'Search masjid name, code or area', 'aria-label': 'Search masjid',
+          oninput: (e) => { T.findQ = e.target.value; render(); setTimeout(() => { const el = document.getElementById('tfind'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); } }))),
+      !S.data ? h('span', { class: 'meta' }, 'Loading masjids…') : q.length < 2 ? null : found.length ? found.map((m) => h('div', { class: 'row', style: 'gap:8px' },
+        h('span', { class: 'grow' }, h('span', null, m.name + ' · ' + m.id), h('span', { class: 'meta' }, m.area || '')),
+        h('button', { class: 'btn btn-line', type: 'button', style: 'height:38px;font-size:13px', disabled: S.busy === 'assign' || !giveTo, onclick: async () => {
+          const who = t.members.find((mm) => mm.username === giveTo) || {};
+          if (!confirm('Give ' + m.name + ' (' + m.id + ') to ' + (who.name || giveTo) + '?')) return;
+          S.busy = 'assign'; render();
+          try { await teamApi('adminAssign', { id: m.id, username: giveTo }); toast('Given to ' + (who.name || giveTo) + '.'); T.findQ = ''; S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+          S.busy = null; render();
+        } }, 'Give'))) : h('span', { class: 'meta' }, 'No live masjid matches, or it is already with a team member.')) : null;
 
     // After approving: who to pay now, with their payment QR to scan.
     const paySheet = T.paySheet ? h('section', { class: 'card', style: 'border-color:rgba(76,175,122,0.6)' },
@@ -1638,6 +1667,7 @@
 
     return [head, paySheet, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
       h('h2', { style: 'margin:8px 0 0;font-size:18px' }, 'Team members'), members,
+      assignCard,
       h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,
       progressList];
   }
