@@ -1433,22 +1433,16 @@
   // WhatsApp messages to a team member.
   const TEAM_PAGE = 'https://salah-e-waqt-mobile.web.app/team';
   function teamReminderText(x, memberName) {
-    const todo = x.stage === 'sent_back'
-      ? 'The photo was sent back: "' + (x.sentBackNote || '') + '". Please take it again and upload it.'
-      : x.stage === 'poster'
-        ? 'Please stick the QR poster on the masjid wall and upload a photo of it.'
-        : 'Please upload a clear photo of the masjid (front, with the name board if there is one). After that, stick the QR poster on the wall and upload its photo.';
-    return 'Assalamu alaikum ' + (memberName || '') + '! 🕌\n\n' +
-      'Reminder for *' + x.name + '* (' + x.id + '):\n' + todo + '\n\n' +
-      (x.welcomeSent ? '' : 'Also send the welcome message to the masjid.\n\n') +
-      'Open it here: ' + TEAM_PAGE + '#m/' + encodeURIComponent(x.id) + '\n\nJazakAllah khair!';
+    const line = (label, done) => label + ': ' + (done ? '✅' : 'बाकी है');
+    const body = x.stage === 'sent_back'
+      ? 'फ़ोटो दोबारा अपलोड करें।'
+      : line('मस्जिद की फ़ोटो', !!x.masjidPhoto) + '\n' + line('QR पोस्टर की फ़ोटो', !!x.posterPhoto) + '\n\nमेहरबानी करके फ़ोटो अपलोड करें।';
+    return 'अस्सलामु अलैकुम ' + (memberName || '') + '!\n\n*' + x.name + '*\n' + body;
   }
   function teamPaidText(p) {
-    return 'Assalamu alaikum ' + p.name + '! ✅\n\n' +
-      'Your masjid' + (p.n === 1 ? ' is' : 's are') + ' checked and paid:\n' +
-      p.masjids.map((n) => '• ' + n).join('\n') +
-      (p.amount !== null ? '\n\nAmount: ₹' + p.amount : '') +
-      '\n\nJazakAllah khair for your effort! 🤲';
+    return 'अस्सलामु अलैकुम ' + p.name + '!\n\n' +
+      p.masjids.map((n) => '*' + n + '*\nमस्जिद की फ़ोटो: ✅\nQR पोस्टर की फ़ोटो: ✅').join('\n\n') +
+      '\n\nपूरा हो गया। जज़ाकल्लाह ख़ैर!';
   }
   function loadTeam() {
     if (S.teamLoading) return;
