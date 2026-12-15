@@ -1630,6 +1630,17 @@
           try { await teamApi('adminUnassign', { id: x.id }); toast('Taken back.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
         } }, 'Take back')))) : null;
 
+    // Masjids marked done (no photos), with Undo.
+    const doneList = t.masjids.filter((x) => x.markedDone);
+    const doneCard = doneList.length ? h('section', { class: 'card' },
+      h('span', { class: 'title' }, 'Marked done (' + doneList.length + ')'),
+      doneList.map((x) => h('div', { class: 'row', style: 'gap:8px' },
+        h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · done ' + dateText(x.paidAt))),
+        h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px;font-size:13px', onclick: async () => {
+          if (!confirm('Undo done for ' + x.name + '?\n\nIt goes back to ' + x.memberName + '\'s list, and they upload both photos. Then you review and pay.')) return;
+          try { await teamApi('adminUndoDone', { id: x.id }); toast('Back in their list.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+        } }, 'Undo done')))) : null;
+
     // Give a masjid that was live before the team portal to a team member.
     const taken = new Set(t.masjids.map((x) => x.id));
     const q = (T.findQ || '').trim().toLowerCase();
@@ -1681,7 +1692,7 @@
       h('h2', { style: 'margin:8px 0 0;font-size:18px' }, 'Team members'), members,
       assignCard,
       h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,
-      progressList];
+      progressList, doneCard];
   }
 
   // ---- Account deletions (requested by Moazzams from the app)
