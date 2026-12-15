@@ -261,15 +261,21 @@
     const top = h('div', { class: 'top' },
       h('div', { class: 't' }, h('span', { class: 'kicker' }, 'Salah-e-Waqt team'), h('span', { class: 'title' }, 'Assalamu alaikum, ' + (d.name || ''))),
       h('button', { class: 'btn btn-line', type: 'button', style: 'width:auto;min-height:40px;font-size:13px;white-space:nowrap;flex-shrink:0', onclick: () => signOut() }, 'Sign out'));
+    const doneList = d.masjids.filter((m) => m.stage === 'paid');
+    const posterList = d.masjids.filter((m) => m.stage !== 'paid');
     const tabs = h('div', { class: 'tabs', role: 'tablist' },
-      [['pending', 'Pending approval (' + d.pending.length + ')'], ['mine', 'My masjids (' + d.masjids.length + ')']].map(([k, label]) =>
-        h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'mine' ? '#mine' : '#'); render(); } }, label)));
+      [['pending', 'Pending approval', d.pending.length], ['poster', 'Pending poster', posterList.length], ['done', 'Completed', doneList.length]].map(([k, label, n]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'pending' ? '#' : '#' + k); render(); } },
+          h('span', { class: 'tl' }, label), h('span', { class: 'tn' }, String(n)))));
     let list;
     if (S.tab === 'pending') {
       list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'Masjids registered in the app with your team code. To add one here, open Register Mosque in the app, tap the small dot under Submit (or double-tap the title) and type your username.'),
         d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, 'No registrations with your team code are waiting.')];
+    } else if (S.tab === 'poster') {
+      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'Approved masjids. Upload the masjid photo and the photo of the QR poster on the wall. They move to Completed after the super admin checks them.'),
+        posterList.length ? posterList.map(masjidCard) : h('div', { class: 'empty' }, 'Nothing pending. Masjids you approve appear here.')];
     } else {
-      list = d.masjids.length ? d.masjids.map(masjidCard) : h('div', { class: 'empty' }, 'Masjids you approve appear here.');
+      list = doneList.length ? doneList.map(masjidCard) : h('div', { class: 'empty' }, 'Masjids checked by the super admin appear here.');
     }
     return h('div', { class: 'wrap' }, top, tabs, list,
       h('button', { class: 'btn btn-text', type: 'button', onclick: () => load(true) }, 'Refresh'));
@@ -291,7 +297,7 @@
     photo: ['Step 1 of 2', '', 'Upload the masjid photo'],
     poster: ['Step 2 of 2', '', 'Upload the photo of the QR poster on the wall'],
     sent_back: ['Sent back', 'dup', 'Fix the photo the super admin asked about'],
-    review: ['Completed · waiting for check', 'ok', ''],
+    review: ['Waiting for admin check', 'ok', ''],
     paid: ['Paid', 'gray', ''],
   };
 
@@ -311,7 +317,7 @@
   }
 
   function masjidPage(m) {
-    const back = h('button', { class: 'back', type: 'button', 'aria-label': 'Back', onclick: () => { if (history.length > 1 && /^#m\//.test(location.hash)) history.back(); else location.hash = 'mine'; } }, icon(I.back, 20));
+    const back = h('button', { class: 'back', type: 'button', 'aria-label': 'Back', onclick: () => { if (history.length > 1 && /^#m\//.test(location.hash)) history.back(); else location.hash = tabOf(S.open); } }, icon(I.back, 20));
     const top = h('div', { class: 'top' }, back, h('div', { class: 't' }, h('span', { class: 'kicker' }, m.place || 'Masjid'), h('span', { class: 'title' }, m.name)));
     const approved = h('div', { class: 'card ok', style: 'flex-direction:row;align-items:center;color:var(--green-text);font-size:13px' },
       icon(I.check, 18), h('span', null, 'Approved by you ' + dateText(m.approvedAt) + ' · Moazzam login ', h('b', { style: 'color:#fff' }, m.id)));
@@ -333,7 +339,7 @@
     const paid = m.stage === 'paid' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
       (m.markedDone ? 'Done. Marked as finished by the super admin ' + dateText(m.paidAt) : 'Paid ' + dateText(m.paidAt) + (m.amount ? ' · ₹' + m.amount : '')) + '. JazakAllah khair!') : null;
     const review = m.stage === 'review' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
-      'Completed. The super admin will check both photos and pay you.') : null;
+      'Both photos uploaded. The super admin will check them and pay you. Then it moves to Completed.') : null;
     const locked = m.stage === 'paid';
     if (m.markedDone) return h('div', { class: 'wrap' }, top, approved, paid, welcome, poster);
     return h('div', { class: 'wrap' }, top, approved, sentBack, paid, review, welcome, poster,
@@ -341,7 +347,7 @@
       photoStep(m, 'poster', 2, 'Photo of the QR poster on the wall', 'After you stick the poster, take a photo where the poster and the masjid wall are both visible.', !m.masjidPhoto, locked),
       h('div', { class: 'card', style: 'flex-direction:row;align-items:center;border-style:dashed' },
         h('span', { class: 'stepno' }, icon(I.rupee, 16)),
-        h('span', { class: 'meta' }, 'When both photos are uploaded, the masjid is Completed. The super admin checks them and pays you.')));
+        h('span', { class: 'meta' }, 'When both photos are uploaded, the super admin checks them and pays you. Then the masjid moves to Completed.')));
   }
 
   // The poster is drawn by the poster page, opened hidden inside this one;
@@ -438,7 +444,7 @@
               const out = await api('approve', { id: r.id });
               S.approving = null;
               S.welcome = { id: out.id, phone: out.phone, message: out.message, fresh: true };
-              S.tab = 'mine';
+              S.tab = 'poster';
               await load(true);
             } catch (e) {
               toast(e.message);
@@ -469,7 +475,14 @@
   function fromHash() {
     const x = location.hash.replace(/^#/, '');
     S.open = x.startsWith('m/') ? decodeURIComponent(x.slice(2)) : null;
-    if (S.open || x === 'mine') S.tab = 'mine';
+    if (S.open) S.tab = tabOf(S.open);
+    else if (x === 'mine' || x === 'poster') S.tab = 'poster';
+    else if (x === 'done') S.tab = 'done';
+    else S.tab = 'pending';
+  }
+  function tabOf(id) {
+    const m = S.data && S.data.masjids && S.data.masjids.find((x) => x.id === id);
+    return m && m.stage === 'paid' ? 'done' : 'poster';
   }
   window.addEventListener('hashchange', () => { fromHash(); render(); });
   fromHash();
