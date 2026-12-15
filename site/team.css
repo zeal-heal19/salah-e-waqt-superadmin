@@ -74,3 +74,9 @@ a { color: var(--gold-text); }
 
 .tabs .tl { font-size: 12.5px; }
 .tabs .tn { font-size: 15px; font-weight: 800; }
+.tabs .t-pending { color: var(--orange-text); background: rgba(240,160,80,0.10); }
+.tabs .t-poster { color: var(--gold-text); background: rgba(212,175,55,0.10); }
+.tabs .t-done { color: var(--green-text); background: rgba(76,175,122,0.12); }
+.tabs .t-pending[aria-selected="true"] { background: #F0A050; color: #2A1606; }
+.tabs .t-poster[aria-selected="true"] { background: var(--gold); color: #1C1C1E; }
+.tabs .t-done[aria-selected="true"] { background: var(--green); color: #0E2418; }

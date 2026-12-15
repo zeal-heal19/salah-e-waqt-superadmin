@@ -265,7 +265,7 @@
     const posterList = d.masjids.filter((m) => m.stage !== 'paid');
     const tabs = h('div', { class: 'tabs', role: 'tablist' },
       [['pending', 'Pending approval', d.pending.length], ['poster', 'Pending poster', posterList.length], ['done', 'Completed', doneList.length]].map(([k, label, n]) =>
-        h('button', { type: 'button', role: 'tab', 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'pending' ? '#' : '#' + k); render(); } },
+        h('button', { type: 'button', role: 'tab', class: 't-' + k, 'aria-selected': S.tab === k ? 'true' : 'false', onclick: () => { S.tab = k; history.replaceState(null, '', k === 'pending' ? '#' : '#' + k); render(); } },
           h('span', { class: 'tl' }, label), h('span', { class: 'tn' }, String(n)))));
     let list;
     if (S.tab === 'pending') {
