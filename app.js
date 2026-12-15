@@ -1429,6 +1429,27 @@
   const TEAM_STAGE = { photo: 'Step 1 · masjid photo', poster: 'Step 2 · poster photo', sent_back: 'Sent back', review: 'To check and pay', paid: 'Paid' };
   // Member card counts "Paid" include masjids marked done.
   function teamApi(action, body) { return api(action, body, TEAM_API); }
+
+  // WhatsApp messages to a team member.
+  const TEAM_PAGE = 'https://salah-e-waqt-mobile.web.app/team';
+  function teamReminderText(x, memberName) {
+    const todo = x.stage === 'sent_back'
+      ? 'The photo was sent back: "' + (x.sentBackNote || '') + '". Please take it again and upload it.'
+      : x.stage === 'poster'
+        ? 'Please stick the QR poster on the masjid wall and upload a photo of it.'
+        : 'Please upload a clear photo of the masjid (front, with the name board if there is one). After that, stick the QR poster on the wall and upload its photo.';
+    return 'Assalamu alaikum ' + (memberName || '') + '! 🕌\n\n' +
+      'Reminder for *' + x.name + '* (' + x.id + '):\n' + todo + '\n\n' +
+      (x.welcomeSent ? '' : 'Also send the welcome message to the masjid.\n\n') +
+      'Open it here: ' + TEAM_PAGE + '#m/' + encodeURIComponent(x.id) + '\n\nJazakAllah khair!';
+  }
+  function teamPaidText(p) {
+    return 'Assalamu alaikum ' + p.name + '! ✅\n\n' +
+      'Your masjid' + (p.n === 1 ? ' is' : 's are') + ' checked and paid:\n' +
+      p.masjids.map((n) => '• ' + n).join('\n') +
+      (p.amount !== null ? '\n\nAmount: ₹' + p.amount : '') +
+      '\n\nJazakAllah khair for your effort! 🤲';
+  }
   function loadTeam() {
     if (S.teamLoading) return;
     S.teamLoading = true;
@@ -1621,6 +1642,11 @@
       progress.map((x) => h('div', { class: 'row', style: 'gap:8px' },
         h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · approved ' + dateText(x.approvedAt) + (x.welcomeSent ? '' : ' · welcome not sent'))),
         h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage),
+        (() => {
+          const mem = t.members.find((mm) => mm.username === x.member) || {};
+          return mem.phone ? h('a', { class: 'btn btn-wa', style: 'height:36px;font-size:13px', href: waLink(mem.phone, teamReminderText(x, mem.name)), target: '_blank', rel: 'noopener',
+            title: 'Send ' + (mem.name || x.memberName) + ' a reminder on WhatsApp' }, icon(I.wa), 'Remind') : null;
+        })(),
         h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px;font-size:13px', onclick: async () => {
           if (!confirm('Mark ' + x.name + ' as done for ' + x.memberName + '?\n\nNo photos needed; it counts as finished. The masjid\'s picture in the app is not changed.')) return;
           try { await teamApi('adminMarkDone', { id: x.id }); toast('Marked done.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
@@ -1685,7 +1711,9 @@
           h('span', { class: 'title' }, p.name),
           p.amount !== null ? h('strong', { style: 'color:var(--gold-text);font-size:28px' }, '₹' + p.amount) : h('span', { class: 'meta' }, 'Set the payment per masjid to see the amount.'),
           h('span', { class: 'meta' }, p.n + ' masjid' + (p.n === 1 ? '' : 's') + ': ' + p.masjids.join(', ')),
-          p.phone ? h('span', { class: 'meta' }, 'Mobile ' + phoneText(p.phone)) : null))),
+          p.phone ? h('span', { class: 'meta' }, 'Mobile ' + phoneText(p.phone)) : null,
+          p.phone ? h('a', { class: 'btn btn-wa', style: 'align-self:flex-start;height:40px;font-size:13.5px', href: waLink(p.phone, teamPaidText(p)), target: '_blank', rel: 'noopener' },
+            icon(I.wa), 'Tell ' + p.name + ' on WhatsApp') : null))),
       h('button', { class: 'btn btn-line', type: 'button', style: 'align-self:flex-start', onclick: () => { T.paySheet = null; render(); } }, 'Done, I have paid')) : null;
 
     return [head, paySheet, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
