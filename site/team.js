@@ -303,8 +303,8 @@
     return h('button', { type: 'button', class: 'card', style: 'text-align:left;color:#fff;cursor:pointer;font:inherit', onclick: () => { location.hash = 'm/' + encodeURIComponent(m.id); window.scrollTo(0, 0); } },
       h('div', { class: 'row', style: 'width:100%' },
         h('div', { class: 'grow' }, h('span', { class: 'name' }, m.name), h('span', { class: 'meta' }, m.place)),
-        h('span', { class: 'pill ' + st[1] }, m.stage === 'paid' && m.paidAt ? 'Paid ' + dateText(m.paidAt) : st[0])),
-      h('div', { class: 'steps', style: 'width:100%' },
+        h('span', { class: 'pill ' + st[1] }, m.stage === 'paid' && m.markedDone ? 'Done' : m.stage === 'paid' && m.paidAt ? 'Paid ' + dateText(m.paidAt) : st[0])),
+      m.markedDone ? null : h('div', { class: 'steps', style: 'width:100%' },
         step('Masjid photo', hasMasjid, !hasMasjid), step('QR poster on wall', hasPoster, hasMasjid && !hasPoster)),
       st[2] ? h('span', { class: 'next' }, 'Next: ' + st[2] + ' ›') : null,
       !m.welcomeSent ? h('span', { class: 'small' }, 'Welcome message not sent yet') : null);
@@ -331,10 +331,11 @@
         icon(I.dl), S.busy === 'poster' ? 'Preparing the poster…' : 'Download poster PNG'));
     const sentBack = m.sentBackNote ? h('div', { class: 'note' }, h('b', null, 'Sent back by the super admin: '), m.sentBackNote) : null;
     const paid = m.stage === 'paid' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
-      'Paid ' + dateText(m.paidAt) + (m.amount ? ' · ₹' + m.amount : '') + '. JazakAllah khair!') : null;
+      (m.markedDone ? 'Done. Marked as finished by the super admin ' + dateText(m.paidAt) : 'Paid ' + dateText(m.paidAt) + (m.amount ? ' · ₹' + m.amount : '')) + '. JazakAllah khair!') : null;
     const review = m.stage === 'review' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
       'Completed. The super admin will check both photos and pay you.') : null;
     const locked = m.stage === 'paid';
+    if (m.markedDone) return h('div', { class: 'wrap' }, top, approved, paid, welcome, poster);
     return h('div', { class: 'wrap' }, top, approved, sentBack, paid, review, welcome, poster,
       photoStep(m, 'masjid', 1, 'Masjid photo', 'A clear photo of the front of the masjid, with its name board if there is one. Keep the masjid in the middle. It shows in the app after the super admin checks it.', false, locked),
       photoStep(m, 'poster', 2, 'Photo of the QR poster on the wall', 'After you stick the poster, take a photo where the poster and the masjid wall are both visible.', !m.masjidPhoto, locked),

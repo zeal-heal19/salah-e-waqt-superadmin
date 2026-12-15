@@ -1427,6 +1427,7 @@
   const TEAM_PORTAL = 'https://salah-e-waqt-mobile.web.app/team';
   const TEAM_FAR = 150;
   const TEAM_STAGE = { photo: 'Step 1 · masjid photo', poster: 'Step 2 · poster photo', sent_back: 'Sent back', review: 'To check and pay', paid: 'Paid' };
+  // Member card counts "Paid" include masjids marked done.
   function teamApi(action, body) { return api(action, body, TEAM_API); }
   function loadTeam() {
     if (S.teamLoading) return;
@@ -1544,7 +1545,7 @@
         h('div', { class: 'grow' }, h('span', { class: 'title' }, m.name + (m.active ? '' : ' (login off)')),
           h('span', { class: 'meta' }, m.username + ' · ' + phoneText(m.phone) + (m.qrUrl ? '' : ' · no payment QR'))),
         h('div', { class: 'actions' },
-          count(m.counts.progress + m.counts.sentBack, 'In progress'), count(m.counts.review, 'To pay', '#9BE0B8'), count(m.counts.paid, 'Paid'))),
+          count(m.counts.progress + m.counts.sentBack, 'In progress'), count(m.counts.review, 'To pay', '#9BE0B8'), count(m.counts.paid, 'Paid / done'))),
       h('div', { class: 'actions' },
         m.counts.review ? h('button', { class: 'btn btn-gold', type: 'button', style: 'height:44px;font-size:14px', onclick: () => { T.who = m.username; render(); document.getElementById('treview')?.scrollIntoView({ behavior: 'smooth' }); } }, 'Review and pay (' + m.counts.review + ')') : null,
         h('button', { class: 'btn btn-line', type: 'button', onclick: async () => {
@@ -1620,6 +1621,10 @@
       progress.map((x) => h('div', { class: 'row', style: 'gap:8px' },
         h('span', { class: 'grow' }, h('span', null, x.name + ' · ' + x.id), h('span', { class: 'meta' }, x.memberName + ' · approved ' + dateText(x.approvedAt) + (x.welcomeSent ? '' : ' · welcome not sent'))),
         h('span', { class: 'pill' + (x.stage === 'sent_back' ? ' no' : '') }, TEAM_STAGE[x.stage] || x.stage),
+        h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px;font-size:13px', onclick: async () => {
+          if (!confirm('Mark ' + x.name + ' as done for ' + x.memberName + '?\n\nNo photos needed; it counts as finished. The masjid\'s picture in the app is not changed.')) return;
+          try { await teamApi('adminMarkDone', { id: x.id }); toast('Marked done.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+        } }, 'Mark as done'),
         h('button', { class: 'btn btn-ghost', type: 'button', style: 'height:36px;font-size:13px', onclick: async () => {
           if (!confirm('Take ' + x.name + ' back from ' + x.memberName + '?\n\nIt leaves their list, and any photos they uploaded for it are deleted. The masjid itself stays live in the app.')) return;
           try { await teamApi('adminUnassign', { id: x.id }); toast('Taken back.'); S.team = null; loadTeam(); } catch (e) { toast(e.message); }
@@ -1633,7 +1638,14 @@
     const giveTo = T.giveTo || (t.members.find((m) => m.active) || {}).username || '';
     const assignCard = t.members.length ? h('section', { class: 'card' },
       h('span', { class: 'title' }, 'Give an existing masjid to a team member'),
-      h('span', { class: 'meta' }, 'For masjids they registered before the team portal. It shows in their My masjids, and they send the welcome, put up the poster and upload both photos as usual.'),
+      h('span', { class: 'meta' }, 'For masjids they registered before the team portal. It shows in their My masjids.'),
+      h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'What is left to do' },
+        [[false, 'Needs both photos'], [true, 'Already done']].map(([v, label]) =>
+          h('button', { type: 'button', role: 'radio', 'aria-checked': String(!!T.giveDone === v), class: 'chip-btn' + (!!T.giveDone === v ? ' on' : ''),
+            onclick: () => { T.giveDone = v; render(); } }, label))),
+      h('span', { class: 'meta' }, T.giveDone
+        ? 'Already done: counted as finished for them. No photos and no payment step; the masjid\'s picture in the app is not changed.'
+        : 'Needs both photos: they send the welcome, put up the poster and upload the masjid photo and the poster photo. Then you review and pay.'),
       h('div', { class: 'actions' },
         h('select', { 'aria-label': 'Team member', style: 'height:44px;border-radius:12px;background:rgba(255,255,255,0.07);color:#fff;border:1px solid rgba(255,255,255,0.25);padding:0 10px',
           onchange: (e) => { T.giveTo = e.target.value; render(); } },
@@ -1644,9 +1656,9 @@
         h('span', { class: 'grow' }, h('span', null, m.name + ' · ' + m.id), h('span', { class: 'meta' }, m.area || '')),
         h('button', { class: 'btn btn-line', type: 'button', style: 'height:38px;font-size:13px', disabled: S.busy === 'assign' || !giveTo, onclick: async () => {
           const who = t.members.find((mm) => mm.username === giveTo) || {};
-          if (!confirm('Give ' + m.name + ' (' + m.id + ') to ' + (who.name || giveTo) + '?')) return;
+          if (!confirm('Give ' + m.name + ' (' + m.id + ') to ' + (who.name || giveTo) + (T.giveDone ? ' as already done?' : '? They upload both photos.'))) return;
           S.busy = 'assign'; render();
-          try { await teamApi('adminAssign', { id: m.id, username: giveTo }); toast('Given to ' + (who.name || giveTo) + '.'); T.findQ = ''; S.team = null; loadTeam(); } catch (e) { toast(e.message); }
+          try { await teamApi('adminAssign', { id: m.id, username: giveTo, done: !!T.giveDone }); toast((T.giveDone ? 'Marked done for ' : 'Given to ') + (who.name || giveTo) + '.'); T.findQ = ''; S.team = null; loadTeam(); } catch (e) { toast(e.message); }
           S.busy = null; render();
         } }, 'Give'))) : h('span', { class: 'meta' }, 'No live masjid matches, or it is already with a team member.')) : null;
 
