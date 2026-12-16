@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram post · Salah-e-Waqt</title>
+<link rel="stylesheet" href="insta.css?v=1">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <div class="bar-t"><strong id="barName">Instagram post</strong><span>4 slides · 1080 × 1350 · post them together</span></div>
+  </div>
+  <div class="bar-in btns">
+    <button id="share" class="dl" type="button" hidden disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg>
+      <span>Share to Instagram</span>
+    </button>
+    <button id="dl" class="dl" type="button" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg>
+      <span>Download 4 images</span>
+    </button>
+    <button id="copy" class="dl line" type="button" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+      <span>Copy caption</span>
+    </button>
+  </div>
+</header>
+<p id="msg" class="msg" role="status">Loading…</p>
+<main class="stage" id="stage" hidden>
+  <section class="cap">
+    <h2>Caption</h2>
+    <pre id="caption"></pre>
+  </section>
+  <div class="grid">
+    <figure class="cell"><div class="scaler"><div class="slide" style="width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #141a33; font-family: Poppins, sans-serif; color: #fff">
+  <svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position: absolute; inset: 0" aria-hidden="true">
+    <defs>
+      <radialGradient id="g1" cx="50%" cy="30%" r="65%"><stop offset="0" stop-color="#2a3566"></stop><stop offset="0.55" stop-color="#141a33"></stop><stop offset="1" stop-color="#0a0e1f"></stop></radialGradient>
+      <pattern id="p1" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z" fill="none" stroke="#D4AF37" stroke-width="1.4"></path><rect x="38" y="38" width="44" height="44" transform="rotate(45 60 60)" fill="none" stroke="#D4AF37" stroke-width="1.4"></rect></pattern>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#g1)"></rect>
+    <rect width="1080" height="1350" fill="url(#p1)" opacity="0.07"></rect>
+    <rect x="22" y="22" width="1036" height="1306" rx="34" fill="none" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"></rect>
+    <rect x="34" y="34" width="1012" height="1282" rx="26" fill="none" stroke="#D4AF37" stroke-opacity="0.22" stroke-width="1.5"></rect>
+    <g fill="#F3D77A"><circle cx="140" cy="210" r="3"></circle><circle cx="930" cy="170" r="2.5"></circle><circle cx="860" cy="300" r="2"></circle><circle cx="220" cy="360" r="2"></circle><circle cx="980" cy="520" r="2.5"></circle><circle cx="90" cy="640" r="2"></circle><circle cx="300" cy="150" r="1.8"></circle><circle cx="760" cy="120" r="2"></circle></g>
+  </svg>
+  <div style="position: absolute; left: 70px; right: 70px; top: 66px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 14px"><img src="poster-logo.png?v=1797259733" alt="" style="width: 40px; height: 60px; object-fit: contain"><span style="font-size: 28px; font-weight: 700">Salah-e-Waqt</span></div>
+    <div style="display: flex; gap: 8px; align-items: center"><span style="width: 36px; height: 12px; border-radius: 6px; background: #D4AF37"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span></div>
+  </div>
+  <div style="position: absolute; left: 40px; top: 140px; width: 1000px; height: 593px">
+    <svg width="1000" height="593" viewBox="0 0 1080 640" aria-hidden="true">
+      <defs>
+        <radialGradient id="dome" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFF1BF"></stop><stop offset="0.45" stop-color="#E2BC4A"></stop><stop offset="1" stop-color="#8A6A12"></stop></radialGradient>
+        <linearGradient id="gold1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE7A1"></stop><stop offset="1" stop-color="#B8902A"></stop></linearGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f3a6b"></stop><stop offset="1" stop-color="#171d3a"></stop></linearGradient>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F3D77A" stop-opacity="0.55"></stop><stop offset="1" stop-color="#F3D77A" stop-opacity="0"></stop></radialGradient>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+        <mask id="refl"><rect x="0" y="520" width="1080" height="120" fill="url(#fade)"></rect></mask>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+        <filter id="soft"><feGaussianBlur stdDeviation="18"></feGaussianBlur></filter>
+      </defs>
+      <ellipse cx="540" cy="290" rx="420" ry="300" fill="url(#halo)"></ellipse>
+      <circle cx="790" cy="100" r="80" fill="#F3D77A" opacity="0.18" filter="url(#soft)"></circle>
+      <path d="M765 45 a58 58 0 1 0 62 96 a46 46 0 1 1 -62 -96 Z" fill="#FBE7A1"></path>
+      <path d="M150 70 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 Z" fill="#F3D77A"></path>
+      <path d="M1000 300 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 Z" fill="#F3D77A"></path>
+      <path d="M300 160 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 Z" fill="#F3D77A"></path>
+      <g><path d="M70 0 V70" stroke="#D4AF37" stroke-opacity="0.6" stroke-width="1.5"></path>
+        <path d="M58 82 L70 70 L82 82 Z" fill="#D4AF37"></path>
+        <path d="M56 82 H84 L90 100 L84 122 H56 L50 100 Z" fill="#FFD97A" stroke="#D4AF37" stroke-width="2" filter="url(#glow)"></path>
+        <path d="M60 122 L70 134 L80 122 Z" fill="#D4AF37"></path></g> <g><path d="M255 0 V25" stroke="#D4AF37" stroke-opacity="0.6" stroke-width="1.5"></path>
+        <path d="M243 37 L255 25 L267 37 Z" fill="#D4AF37"></path>
+        <path d="M241 37 H269 L275 55 L269 77 H241 L235 55 Z" fill="#FFD97A" stroke="#D4AF37" stroke-width="2" filter="url(#glow)"></path>
+        <path d="M245 77 L255 89 L265 77 Z" fill="#D4AF37"></path></g> <g><path d="M1010 0 V90" stroke="#D4AF37" stroke-opacity="0.6" stroke-width="1.5"></path>
+        <path d="M998 102 L1010 90 L1022 102 Z" fill="#D4AF37"></path>
+        <path d="M996 102 H1024 L1030 120 L1024 142 H996 L990 120 Z" fill="#FFD97A" stroke="#D4AF37" stroke-width="2" filter="url(#glow)"></path>
+        <path d="M1000 142 L1010 154 L1020 142 Z" fill="#D4AF37"></path></g> 
+      <g id="masjid">
+        <rect x="228" y="440" width="76" height="80" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <rect x="776" y="440" width="76" height="80" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <g>
+        <rect x="142" y="210" width="36" height="310" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <rect x="134" y="280" width="52" height="10" rx="3" fill="url(#gold1)"></rect>
+        <rect x="134" y="380" width="52" height="10" rx="3" fill="url(#gold1)"></rect>
+        <path d="M138 210 C138 170 160 150 160 130 C160 150 182 170 182 210 Z" fill="url(#dome)"></path>
+        <path d="M160 130 V102" stroke="#F3D77A" stroke-width="3"></path>
+        <g fill="#FFD97A" filter="url(#glow)"><rect x="155" y="240" width="10" height="22" rx="5"></rect><rect x="155" y="330" width="10" height="22" rx="5"></rect></g>
+      </g> <g>
+        <rect x="902" y="210" width="36" height="310" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <rect x="894" y="280" width="52" height="10" rx="3" fill="url(#gold1)"></rect>
+        <rect x="894" y="380" width="52" height="10" rx="3" fill="url(#gold1)"></rect>
+        <path d="M898 210 C898 170 920 150 920 130 C920 150 942 170 942 210 Z" fill="url(#dome)"></path>
+        <path d="M920 130 V102" stroke="#F3D77A" stroke-width="3"></path>
+        <g fill="#FFD97A" filter="url(#glow)"><rect x="915" y="240" width="10" height="22" rx="5"></rect><rect x="915" y="330" width="10" height="22" rx="5"></rect></g>
+      </g>
+        <path d="M310 382 C305 332 340 307 360 290 C380 307 415 332 410 382 Z" fill="url(#dome)"></path>
+        <path d="M670 382 C665 332 700 307 720 290 C740 307 775 332 770 382 Z" fill="url(#dome)"></path>
+        <path d="M360 290 V266 M720 290 V266" stroke="#F3D77A" stroke-width="3"></path>
+        <rect x="420" y="326" width="240" height="56" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <path d="M405 340 C380 270 450 215 540 160 C630 215 700 270 675 340 Z" fill="url(#dome)"></path>
+        <path d="M470 335 C462 270 505 225 540 190 M610 335 C618 270 575 225 540 190" stroke="#8A6A12" stroke-opacity="0.45" stroke-width="2" fill="none"></path>
+        <rect x="398" y="334" width="284" height="12" rx="4" fill="url(#gold1)"></rect>
+        <path d="M540 160 V112" stroke="#F3D77A" stroke-width="4"></path><circle cx="540" cy="128" r="7" fill="#F3D77A"></circle>
+        <path d="M528 92 a14 14 0 1 0 18 18 a11 11 0 1 1 -18 -18 Z" fill="#F3D77A"></path>
+        <rect x="300" y="382" width="480" height="138" fill="url(#wall)" stroke="#D4AF37" stroke-width="2"></rect>
+        <path d="M300 396 H780" stroke="#D4AF37" stroke-opacity="0.6" stroke-width="2"></path>
+        <g fill="#FFD97A" filter="url(#glow)"><path d="M327 500 V445 C327 420 363 420 363 445 V500 Z"></path><path d="M392 500 V445 C392 420 428 420 428 445 V500 Z"></path><path d="M652 500 V445 C652 420 688 420 688 445 V500 Z"></path><path d="M717 500 V445 C717 420 753 420 753 445 V500 Z"></path>
+          <path d="M506 520 V440 C506 400 574 400 574 440 V520 Z"></path>
+          <path d="M452 372 V352 C452 340 468 340 468 352 V372 Z"></path><path d="M492 372 V352 C492 340 508 340 508 352 V372 Z"></path><path d="M572 372 V352 C572 340 588 340 588 352 V372 Z"></path><path d="M612 372 V352 C612 340 628 340 628 352 V372 Z"></path>
+          <rect x="252" y="462" width="12" height="30" rx="6"></rect><rect x="268" y="462" width="12" height="30" rx="6"></rect><rect x="800" y="462" width="12" height="30" rx="6"></rect><rect x="816" y="462" width="12" height="30" rx="6"></rect>
+        </g>
+        <path d="M506 520 V440 C506 400 574 400 574 440 V520" fill="none" stroke="#D4AF37" stroke-width="3"></path>
+      </g>
+      <rect x="60" y="519" width="960" height="3" rx="1.5" fill="#D4AF37" opacity="0.7"></rect>
+      <g mask="url(#refl)"><use href="#masjid" transform="translate(0 1042) scale(1 -1)"></use></g>
+    </svg>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; top: 745px; display: flex; flex-direction: column; align-items: center; text-align: center">
+    <span style="font-size: 30px; letter-spacing: 6px; font-weight: 600; color: #F3D77A">NEVER MISS JAMAT AT</span>
+    <h1 class="nm1" style="margin: 12px 0 0; font-size: 104px; line-height: 1.05; font-weight: 800; color: #fff; text-wrap: balance; text-shadow: 0 0 40px rgba(243,215,122,0.35)"><span data-f="name"></span></h1>
+    <svg width="360" height="28" viewBox="0 0 360 28" aria-hidden="true" style="margin-top: 16px"><path d="M0 14 H150" stroke="#D4AF37" stroke-width="2"></path><path d="M210 14 H360" stroke="#D4AF37" stroke-width="2"></path><path d="M180 2 L192 14 L180 26 L168 14 Z" fill="#D4AF37"></path></svg>
+    <span style="margin-top: 12px; font-size: 36px; font-weight: 500; color: rgba(255,255,255,0.85)"><span data-f="area"></span></span>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; bottom: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px">
+    <span style="font-size: 26px; line-height: 1.35; color: rgba(255,255,255,0.8)"><span style="color: #F3D77A; font-weight: 700">Now live on</span><br>Salah-e-Waqt</span>
+    <span style="display: flex; align-items: center; gap: 14px; padding: 18px 20px 18px 30px; border-radius: 999px; background: #D4AF37; color: #141a33; font-size: 28px; font-weight: 700; box-shadow: 0 0 40px rgba(212,175,55,0.45)">Swipe<span style="width: 46px; height: 46px; border-radius: 50%; background: #141a33; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3D77A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"></path><path d="M13 6l6 6-6 6"></path></svg></span></span>
+  </div>
+</div></div><figcaption>Slide 1</figcaption></figure>
+    <figure class="cell"><div class="scaler"><div class="slide" style="width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #141a33; font-family: Poppins, sans-serif; color: #fff">
+  <svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position: absolute; inset: 0" aria-hidden="true">
+    <defs>
+      <radialGradient id="g2" cx="50%" cy="62%" r="65%"><stop offset="0" stop-color="#2a3566"></stop><stop offset="0.55" stop-color="#141a33"></stop><stop offset="1" stop-color="#0a0e1f"></stop></radialGradient>
+      <pattern id="p2" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z" fill="none" stroke="#D4AF37" stroke-width="1.4"></path><rect x="38" y="38" width="44" height="44" transform="rotate(45 60 60)" fill="none" stroke="#D4AF37" stroke-width="1.4"></rect></pattern>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#g2)"></rect>
+    <rect width="1080" height="1350" fill="url(#p2)" opacity="0.07"></rect>
+    <rect x="22" y="22" width="1036" height="1306" rx="34" fill="none" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"></rect>
+    <rect x="34" y="34" width="1012" height="1282" rx="26" fill="none" stroke="#D4AF37" stroke-opacity="0.22" stroke-width="1.5"></rect>
+    <g fill="#F3D77A"><circle cx="140" cy="210" r="3"></circle><circle cx="930" cy="170" r="2.5"></circle><circle cx="860" cy="300" r="2"></circle><circle cx="220" cy="360" r="2"></circle><circle cx="980" cy="520" r="2.5"></circle><circle cx="90" cy="640" r="2"></circle><circle cx="300" cy="150" r="1.8"></circle><circle cx="760" cy="120" r="2"></circle></g>
+  </svg>
+  <div style="position: absolute; left: 70px; right: 70px; top: 66px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 14px"><img src="poster-logo.png?v=1797259733" alt="" style="width: 40px; height: 60px; object-fit: contain"><span style="font-size: 28px; font-weight: 700">Salah-e-Waqt</span></div>
+    <div style="display: flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 36px; height: 12px; border-radius: 6px; background: #D4AF37"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span></div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; top: 165px; display: flex; flex-direction: column; align-items: center; text-align: center">
+    <h1 style="margin: 0; font-size: 66px; line-height: 1.12; font-weight: 800">Your masjid's times,<br><span style="color: #F3D77A">on your phone</span></h1>
+    <span style="margin-top: 12px; font-size: 30px; color: rgba(255,255,255,0.8)">Azan plays on time, even on silent</span>
+  </div>
+  <svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position: absolute; inset: 0" aria-hidden="true"><g fill="none" stroke="#D4AF37"><circle cx="540" cy="800" r="330" stroke-opacity="0.35" stroke-width="2"></circle><circle cx="540" cy="800" r="420" stroke-opacity="0.2" stroke-width="2"></circle><circle cx="540" cy="800" r="510" stroke-opacity="0.1" stroke-width="2"></circle></g></svg>
+  <div style="position: absolute; left: 352px; top: 410px; width: 376px; height: 762px; border-radius: 56px; background: #000; padding: 22px; box-sizing: border-box; box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 3px #3a4266, 0 0 60px rgba(212,175,55,0.25)">
+    <div style="width: 332px; height: 718px; border-radius: 36px; overflow: hidden">
+      <div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: linear-gradient(180deg, #2A2D3E, #212330); color: #fff; transform: scale(0.8513); transform-origin: top left">
+        <svg width="390" height="844" viewBox="0 0 390 844" style="position: absolute; inset: 0" aria-hidden="true"><g fill="#F3D77A"><circle cx="60" cy="150" r="1.4" opacity="0.7"></circle><circle cx="320" cy="135" r="1.2" opacity="0.6"></circle><circle cx="350" cy="210" r="1" opacity="0.5"></circle><circle cx="40" cy="250" r="1" opacity="0.5"></circle></g>
+          <g fill="none" stroke="#D4AF37" stroke-opacity="0.18"><path d="M-4 770 C14 750 22 724 40 710 C56 698 62 682 58 664"></path><path d="M394 770 C376 750 368 724 350 710 C334 698 328 682 332 664"></path><path d="M40 710 C30 700 28 688 33 678 C42 686 44 698 40 710Z M350 710 C360 700 362 688 357 678 C348 686 346 698 350 710Z"></path></g></svg>
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 6px 28px 0; box-sizing: border-box; font-size: 15px; font-weight: 600"><span>5:18</span><span style="width: 110px; height: 30px; border-radius: 16px; background: #000"></span><span style="font-size: 12px">5G ▮</span></div>
+        <div style="position: absolute; left: 16px; right: 8px; top: 47px; height: 56px; display: flex; align-items: center; gap: 8px">
+          <img src="poster-logo.png?v=1797259733" alt="" style="height: 40px; width: auto">
+          <span style="flex: 1; font-size: 18px; font-weight: 600">Salah-e-Waqt</span>
+          <span style="width: 44px; display: flex; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"></path></svg></span><span style="width: 44px; display: flex; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></span>
+        </div>
+        <div style="position: absolute; left: 24px; right: 24px; top: 132px; display: flex; flex-direction: column; text-align: center">
+          <span style="font-size: 52px; font-weight: 800; letter-spacing: 1px; line-height: 1.1; color: #DDB43F">MAGHRIB</span>
+          <span style="margin-top: 2px; font-size: 21px; font-weight: 500; letter-spacing: 0.5px">00:24:10</span>
+          <span style="margin-top: 8px; font-size: 10.5px; font-weight: 500">Wed, 16 Dec 2026 &nbsp;-&nbsp; <span style="color: rgba(139,195,74,0.8)">6 Rajab 1448</span></span>
+          <div style="margin-top: 30px; border-radius: 16px; background: rgba(255,255,255,0.05); border: 1.2px solid rgba(212,175,55,0.35); padding: 14px 13px; text-align: left">
+            <div style="display: flex; padding: 0 16px 4px 14px; font-size: 13px; font-weight: 700; color: #D4AF37"><span style="flex: 5">Salah</span><span style="flex: 4; text-align: center">Azan</span><span style="flex: 4; text-align: right">Jamat</span></div>
+            <div style="height: 6px"></div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(255,255,255,0.04); border: 1.2px solid rgba(212,175,55,0.35); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18"></path><path d="M7 18a5 5 0 0 1 10 0"></path><path d="M12 7v3M5.6 11.6l1.4 1.4M18.4 11.6l-1.4 1.4"></path></svg></span>FAJR</span>
+            <span style="flex: 4; text-align: center"><span data-t="FAJR_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="FAJR_JAMAT"></span></span>
+          </div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(255,255,255,0.04); border: 1.2px solid rgba(212,175,55,0.35); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></span>ZUHAR</span>
+            <span style="flex: 4; text-align: center"><span data-t="ZUHAR_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="ZUHAR_JAMAT"></span></span>
+          </div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(212,175,55,0.10); border: 2px solid #D4AF37; box-shadow: 0 0 14px rgba(212,175,55,0.55); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #D4AF37; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"></path></svg></span>ASR</span>
+            <span style="flex: 4; text-align: center"><span data-t="ASR_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="ASR_JAMAT"></span></span>
+          </div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(255,255,255,0.04); border: 1.2px solid rgba(212,175,55,0.35); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><path d="M12 7a5 5 0 0 1 0 10z" fill="currentColor"></path><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg></span>MAGHRIB</span>
+            <span style="flex: 4; text-align: center"><span data-t="MAGHRIB_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="MAGHRIB_JAMAT"></span></span>
+          </div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(255,255,255,0.04); border: 1.2px solid rgba(212,175,55,0.35); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 14.5A7 7 0 1 1 9.5 6a5.5 5.5 0 0 0 8.5 8.5z"></path><path d="M17 3v3M15.5 4.5h3"></path></svg></span>ISHA</span>
+            <span style="flex: 4; text-align: center"><span data-t="ISHA_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="ISHA_JAMAT"></span></span>
+          </div>
+          <div style="margin: 5.5px 0; border-radius: 21px; background: rgba(56,142,60,0.22); border: 1.8px solid rgba(106,170,109,0.85); box-shadow: 0 0 12px rgba(56,142,60,0.25); padding: 11px 16px 11px 14px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500">
+            <span style="flex: 5; display: flex; align-items: center; gap: 12px; color: #fff; font-weight: 600; letter-spacing: 0.6px"><span style="color: #D4AF37; display: flex"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V11h16v10"></path><path d="M7 11a5 5 0 0 1 10 0"></path><path d="M12 4v2"></path><path d="M10 21v-4a2 2 0 0 1 4 0v4"></path></svg></span>JUMAH</span>
+            <span style="flex: 4; text-align: center"><span data-t="JUMAH_AZAAN"></span></span><span style="flex: 4; text-align: right"><span data-t="JUMAH_JAMAT"></span></span>
+          </div>
+            <div style="margin-top: 20px; display: flex; justify-content: center; align-items: flex-start; gap: 6px; padding: 0 12px">
+              <span style="margin-top: 3px"><svg width="14" height="14" viewBox="0 0 24 24" fill="#D4AF37" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span>
+              <span style="font-size: 11.5px; font-weight: 500; line-height: 1.5; color: rgba(255,255,255,0.8); text-align: center"><span data-f="name"></span>, <span data-f="area"></span></span>
+              <span style="flex-shrink: 0; margin-left: 2px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(212,175,55,0.6); display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#F3D77A" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z"></path></svg></span>
+            </div>
+          </div>
+        </div>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: #212330; display: flex; padding: 8px 0 0; box-sizing: border-box"><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #D4AF37; font-size: 14px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V11h16v10z" fill="currentColor"></path><path d="M7 11a5 5 0 0 1 10 0" fill="currentColor"></path><path d="M12 3v3"></path></svg>Salah</span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #9E9E9E; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"></circle><circle cx="12" cy="12" r="1.6" fill="currentColor"></circle><circle cx="19" cy="12" r="1.6" fill="currentColor"></circle></svg>Extra</span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #9E9E9E; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>Settings</span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #9E9E9E; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" fill="currentColor"></path><path d="M5 13v8h14v-8"></path></svg>Products</span><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #9E9E9E; font-size: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5"></path><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"></path><path d="M5 13v8h14v-8"></path></svg>Offers</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; bottom: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px">
+    <span style="font-size: 26px; line-height: 1.35; color: rgba(255,255,255,0.8)">Updated by the masjid<br>itself</span>
+    <span style="display: flex; align-items: center; gap: 14px; padding: 18px 20px 18px 30px; border-radius: 999px; background: #D4AF37; color: #141a33; font-size: 28px; font-weight: 700; box-shadow: 0 0 40px rgba(212,175,55,0.45)">Swipe<span style="width: 46px; height: 46px; border-radius: 50%; background: #141a33; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3D77A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"></path><path d="M13 6l6 6-6 6"></path></svg></span></span>
+  </div>
+</div></div><figcaption>Slide 2</figcaption></figure>
+    <figure class="cell"><div class="scaler"><div class="slide" style="width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #141a33; font-family: Poppins, sans-serif; color: #fff">
+  <svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position: absolute; inset: 0" aria-hidden="true">
+    <defs>
+      <radialGradient id="g3" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#2a3566"></stop><stop offset="0.55" stop-color="#141a33"></stop><stop offset="1" stop-color="#0a0e1f"></stop></radialGradient>
+      <pattern id="p3" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z" fill="none" stroke="#D4AF37" stroke-width="1.4"></path><rect x="38" y="38" width="44" height="44" transform="rotate(45 60 60)" fill="none" stroke="#D4AF37" stroke-width="1.4"></rect></pattern>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#g3)"></rect>
+    <rect width="1080" height="1350" fill="url(#p3)" opacity="0.07"></rect>
+    <rect x="22" y="22" width="1036" height="1306" rx="34" fill="none" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"></rect>
+    <rect x="34" y="34" width="1012" height="1282" rx="26" fill="none" stroke="#D4AF37" stroke-opacity="0.22" stroke-width="1.5"></rect>
+    <g fill="#F3D77A"><circle cx="140" cy="210" r="3"></circle><circle cx="930" cy="170" r="2.5"></circle><circle cx="860" cy="300" r="2"></circle><circle cx="220" cy="360" r="2"></circle><circle cx="980" cy="520" r="2.5"></circle><circle cx="90" cy="640" r="2"></circle><circle cx="300" cy="150" r="1.8"></circle><circle cx="760" cy="120" r="2"></circle></g>
+  </svg>
+  <div style="position: absolute; left: 70px; right: 70px; top: 66px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 14px"><img src="poster-logo.png?v=1797259733" alt="" style="width: 40px; height: 60px; object-fit: contain"><span style="font-size: 28px; font-weight: 700">Salah-e-Waqt</span></div>
+    <div style="display: flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 36px; height: 12px; border-radius: 6px; background: #D4AF37"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span></div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; top: 170px; display: flex; flex-direction: column">
+    <span style="font-size: 28px; letter-spacing: 5px; font-weight: 600; color: #F3D77A">WHAT YOU GET</span>
+    <h1 class="nm2" style="margin: 10px 0 0; font-size: 66px; line-height: 1.12; font-weight: 800">Times straight from<br><span data-f="name"></span></h1>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; top: 420px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px">
+    <div style="border-radius: 30px; background: linear-gradient(160deg, rgba(212,175,55,0.18), rgba(212,175,55,0.04)); border: 2px solid rgba(243,215,122,0.45); padding: 34px 30px; display: flex; flex-direction: column; gap: 14px">
+      <span style="width: 88px; height: 88px; border-radius: 24px; background: #D4AF37; display: flex; align-items: center; justify-content: center"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+      <span style="font-size: 36px; font-weight: 700; line-height: 1.15">Jamat times</span>
+      <span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Updated by the masjid itself, so they are always right.</span>
+    </div>
+    <div style="border-radius: 30px; background: linear-gradient(160deg, rgba(212,175,55,0.18), rgba(212,175,55,0.04)); border: 2px solid rgba(243,215,122,0.45); padding: 34px 30px; display: flex; flex-direction: column; gap: 14px">
+      <span style="width: 88px; height: 88px; border-radius: 24px; background: #D4AF37; display: flex; align-items: center; justify-content: center"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg></span>
+      <span style="font-size: 36px; font-weight: 700; line-height: 1.15">Azan alarm</span>
+      <span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Hear the Azan for every namaz, on time.</span>
+    </div>
+    <div style="border-radius: 30px; background: linear-gradient(160deg, rgba(212,175,55,0.18), rgba(212,175,55,0.04)); border: 2px solid rgba(243,215,122,0.45); padding: 34px 30px; display: flex; flex-direction: column; gap: 14px">
+      <span style="width: 88px; height: 88px; border-radius: 24px; background: #D4AF37; display: flex; align-items: center; justify-content: center"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.5 15.5A7.5 7.5 0 1 1 8.5 4.6a6 6 0 0 0 10 10.9z"></path></svg></span>
+      <span style="font-size: 36px; font-weight: 700; line-height: 1.15">Ramadan</span>
+      <span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Sehri and Iftar times for your masjid.</span>
+    </div>
+    <div style="border-radius: 30px; background: linear-gradient(160deg, rgba(212,175,55,0.18), rgba(212,175,55,0.04)); border: 2px solid rgba(243,215,122,0.45); padding: 34px 30px; display: flex; flex-direction: column; gap: 14px">
+      <span style="width: 88px; height: 88px; border-radius: 24px; background: #D4AF37; display: flex; align-items: center; justify-content: center"><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg></span>
+      <span style="font-size: 36px; font-weight: 700; line-height: 1.15">Qibla</span>
+      <span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Find the Qibla anywhere you are.</span>
+    </div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; bottom: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px">
+    <span style="font-size: 26px; line-height: 1.35; color: rgba(255,255,255,0.8)">Free on Android<br>and iPhone</span>
+    <span style="display: flex; align-items: center; gap: 14px; padding: 18px 20px 18px 30px; border-radius: 999px; background: #D4AF37; color: #141a33; font-size: 28px; font-weight: 700; box-shadow: 0 0 40px rgba(212,175,55,0.45)">One more<span style="width: 46px; height: 46px; border-radius: 50%; background: #141a33; display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3D77A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"></path><path d="M13 6l6 6-6 6"></path></svg></span></span>
+  </div>
+</div></div><figcaption>Slide 3</figcaption></figure>
+    <figure class="cell"><div class="scaler"><div class="slide" style="width: 1080px; height: 1350px; position: relative; overflow: hidden; background: #141a33; font-family: Poppins, sans-serif; color: #fff">
+  <svg width="1080" height="1350" viewBox="0 0 1080 1350" style="position: absolute; inset: 0" aria-hidden="true">
+    <defs>
+      <radialGradient id="g4" cx="50%" cy="50%" r="65%"><stop offset="0" stop-color="#2a3566"></stop><stop offset="0.55" stop-color="#141a33"></stop><stop offset="1" stop-color="#0a0e1f"></stop></radialGradient>
+      <pattern id="p4" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M60 8 L74 46 L112 60 L74 74 L60 112 L46 74 L8 60 L46 46 Z" fill="none" stroke="#D4AF37" stroke-width="1.4"></path><rect x="38" y="38" width="44" height="44" transform="rotate(45 60 60)" fill="none" stroke="#D4AF37" stroke-width="1.4"></rect></pattern>
+    </defs>
+    <rect width="1080" height="1350" fill="url(#g4)"></rect>
+    <rect width="1080" height="1350" fill="url(#p4)" opacity="0.07"></rect>
+    <rect x="22" y="22" width="1036" height="1306" rx="34" fill="none" stroke="#D4AF37" stroke-opacity="0.55" stroke-width="2"></rect>
+    <rect x="34" y="34" width="1012" height="1282" rx="26" fill="none" stroke="#D4AF37" stroke-opacity="0.22" stroke-width="1.5"></rect>
+    <g fill="#F3D77A"><circle cx="140" cy="210" r="3"></circle><circle cx="930" cy="170" r="2.5"></circle><circle cx="860" cy="300" r="2"></circle><circle cx="220" cy="360" r="2"></circle><circle cx="980" cy="520" r="2.5"></circle><circle cx="90" cy="640" r="2"></circle><circle cx="300" cy="150" r="1.8"></circle><circle cx="760" cy="120" r="2"></circle></g>
+  </svg>
+  <div style="position: absolute; left: 70px; right: 70px; top: 66px; display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 14px"><img src="poster-logo.png?v=1797259733" alt="" style="width: 40px; height: 60px; object-fit: contain"><span style="font-size: 28px; font-weight: 700">Salah-e-Waqt</span></div>
+    <div style="display: flex; gap: 8px; align-items: center"><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 12px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.35)"></span><span style="width: 36px; height: 12px; border-radius: 6px; background: #D4AF37"></span></div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; top: 170px; display: flex; flex-direction: column">
+    <span style="font-size: 28px; letter-spacing: 5px; font-weight: 600; color: #F3D77A">HOW TO FOLLOW</span>
+    <h1 class="nm2" style="margin: 10px 0 0; font-size: 66px; line-height: 1.12; font-weight: 800">Follow <span data-f="name"></span><br>in 3 easy steps</h1>
+  </div>
+  <div style="position: absolute; left: 70px; top: 430px; width: 360px; height: 640px; border-radius: 50px; background: #000; padding: 18px; box-sizing: border-box; box-shadow: 0 24px 60px rgba(0,0,0,0.55), 0 0 0 3px #3a4266">
+    <div style="width: 324px; height: 604px; border-radius: 34px; background: #212330; padding: 30px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+      <span style="font-size: 22px; font-weight: 700">Select your masjid</span>
+      <div style="height: 54px; border-radius: 14px; background: #1B2240; border: 2px solid #D4AF37; display: flex; align-items: center; gap: 10px; padding: 0 14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3D77A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span style="font-size: 20px"><span data-f="word"></span></span></div>
+      <div style="border-radius: 16px; background: rgba(212,175,55,0.16); border: 1px solid rgba(243,215,122,0.55); padding: 14px 16px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 20px; font-weight: 700"><span data-f="name"></span></span><span style="font-size: 16px; color: rgba(255,255,255,0.75)"><span data-f="area"></span></span><span style="margin-top: 4px; font-size: 16px; font-weight: 600; color: #F3D77A">Tap to select</span></div>
+      <div style="border-radius: 16px; background: rgba(255,255,255,0.05); padding: 14px 16px"><span style="font-size: 20px; font-weight: 600; color: rgba(255,255,255,0.5)">Other masjid</span></div>
+      <div style="margin-top: auto; height: 60px; border-radius: 16px; background: #D4AF37; color: #141a33; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700">Enter</div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 480px; right: 70px; top: 470px; display: flex; flex-direction: column; gap: 46px">
+      <div style="display: flex; gap: 22px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 66px; height: 66px; border-radius: 50%; background: #D4AF37; color: #141a33; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800">1</span>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 34px; font-weight: 700; line-height: 1.2">Download the app</span><span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Salah-e-Waqt, free on Google Play and the App Store.</span></div>
+      </div>
+      <div style="display: flex; gap: 22px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 66px; height: 66px; border-radius: 50%; background: #D4AF37; color: #141a33; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800">2</span>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 34px; font-weight: 700; line-height: 1.2">Search "<span data-f="word"></span>"</span><span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Tap your masjid, then Enter.</span></div>
+      </div>
+      <div style="display: flex; gap: 22px; align-items: flex-start">
+        <span style="flex-shrink: 0; width: 66px; height: 66px; border-radius: 50%; background: #D4AF37; color: #141a33; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800">3</span>
+        <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 34px; font-weight: 700; line-height: 1.2">That's it</span><span style="font-size: 25px; line-height: 1.4; color: rgba(255,255,255,0.78)">Azan and Jamat times come to your phone.</span></div>
+      </div>
+  </div>
+  <div style="position: absolute; left: 70px; right: 70px; bottom: 70px; height: 120px; border-radius: 30px; background: #D4AF37; color: #141a33; display: flex; align-items: center; justify-content: center; gap: 18px; box-shadow: 0 0 50px rgba(212,175,55,0.45)">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#141a33" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+    <span style="font-size: 42px; font-weight: 800">Download free · link in bio</span>
+  </div>
+</div></div><figcaption>Slide 4</figcaption></figure>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="config.js"></script>
+<script src="insta.js?v=1"></script>
+</body>
+</html>
