@@ -1602,6 +1602,17 @@
           render();
         } }, 'Save')));
 
+    const codeCard = h('section', { class: 'card' },
+      h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-start' },
+        h('div', { class: 'grow' }, h('span', { class: 'title' }, 'Team code from the app'),
+          h('p', { class: 'meta', style: 'margin:4px 0 0' }, t.codeRequired
+            ? 'On: each team member sees only registrations made with their team code (app 8.16.3 or newer).'
+            : 'Off: every team member sees all new registrations and approves the ones they registered. Turn on once app 8.16.3 is in the Play Store and App Store.')),
+        h('button', { type: 'button', role: 'switch', 'aria-checked': t.codeRequired ? 'true' : 'false', 'aria-label': 'Team code from the app', class: 'tog' + (t.codeRequired ? ' on' : ''), onclick: async () => {
+          try { const out = await teamApi('adminSetCodeRequired', { on: !t.codeRequired }); t.codeRequired = out.codeRequired; toast(out.codeRequired ? 'Team code is on.' : 'Team code is off.'); } catch (e) { toast(e.message); }
+          render();
+        } }, h('span'))));
+
     // Add team member
     let addCard;
     if (T.made) {
@@ -1807,7 +1818,7 @@
             icon(I.wa), 'Tell ' + p.name + ' on WhatsApp') : null))),
       h('button', { class: 'btn btn-line', type: 'button', style: 'align-self:flex-start', onclick: () => { T.paySheet = null; render(); } }, 'Done, I have paid')) : null;
 
-    return [head, paySheet, T.made || T.adding ? addCard : null, rateCard, T.made || T.adding ? null : addCard,
+    return [head, paySheet, T.made || T.adding ? addCard : null, rateCard, codeCard, T.made || T.adding ? null : addCard,
       h('h2', { style: 'margin:8px 0 0;font-size:18px' }, 'Team members'), members,
       assignCard,
       h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,

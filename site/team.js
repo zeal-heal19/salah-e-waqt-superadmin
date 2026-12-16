@@ -112,7 +112,7 @@
     if (!quiet) { S.loading = true; render(); }
     try {
       const out = await api('home');
-      S.data = { name: out.name, pending: out.pending, masjids: out.masjids };
+      S.data = { name: out.name, pending: out.pending, masjids: out.masjids, codeRequired: !!out.codeRequired };
       S.error = null;
     } catch (e) {
       S.error = e.message;
@@ -269,8 +269,10 @@
           h('span', { class: 'tl' }, label), h('span', { class: 'tn' }, String(n)))));
     let list;
     if (S.tab === 'pending') {
-      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'Masjids registered in the app with your team code. To add one here, open Register Mosque in the app, tap the small dot under Submit (or double-tap the title) and type your username.'),
-        d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, 'No registrations with your team code are waiting.')];
+      list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, d.codeRequired
+          ? 'Masjids registered in the app with your team code. To add one here, open Register Mosque in the app, tap the small dot under Submit (or double-tap the title) and type your username.'
+          : 'All new registrations from the app. Approve only the masjids you registered: once you approve, the masjid is yours and leaves everyone else\'s list.'),
+        d.pending.length ? d.pending.map(pendingCard) : h('div', { class: 'empty' }, d.codeRequired ? 'No registrations with your team code are waiting.' : 'No registrations are waiting.')];
     } else if (S.tab === 'poster') {
       list = [h('p', { class: 'meta', style: 'margin:2px 2px 0' }, 'Approved masjids. Upload the masjid photo and the photo of the QR poster on the wall. They move to Completed after the super admin checks them.'),
         posterList.length ? posterList.map(masjidCard) : h('div', { class: 'empty' }, 'Nothing pending. Masjids you approve appear here.')];
