@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instagram post · Salah-e-Waqt</title>
-<link rel="stylesheet" href="insta.css?v=1">
+<link rel="stylesheet" href="insta.css?v=2">
 </head>
 <body>
 <header class="bar">
@@ -12,6 +12,10 @@
     <div class="bar-t"><strong id="barName">Instagram post</strong><span>4 slides · 1080 × 1350 · post them together</span></div>
   </div>
   <div class="bar-in btns">
+    <button id="post" class="dl ig" type="button" hidden disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg>
+      <span>Post on Instagram</span>
+    </button>
     <button id="share" class="dl" type="button" hidden disabled>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg>
       <span>Share to Instagram</span>
@@ -28,6 +32,7 @@
 </header>
 <p id="msg" class="msg" role="status">Loading…</p>
 <main class="stage" id="stage" hidden>
+  <p id="igStatus" class="igs" role="status" hidden></p>
   <section class="cap">
     <h2>Caption</h2>
     <pre id="caption"></pre>
@@ -306,6 +311,6 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script src="config.js"></script>
-<script src="insta.js?v=1"></script>
+<script src="insta.js?v=2"></script>
 </body>
 </html>

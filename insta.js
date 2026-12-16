@@ -117,6 +117,87 @@
     };
   }
 
+  // Signed in to super admin in this browser? Then this page can post.
+  function session() {
+    try {
+      const x = JSON.parse(localStorage.getItem('swAdminSession') || 'null');
+      return x && x.expiresAt > Date.now() && x.token ? x : null;
+    } catch (e) { return null; }
+  }
+
+  async function api(action, body) {
+    const ses = session();
+    if (!ses) throw new Error('Sign in to super admin again, then reload this page.');
+    const res = await fetch(window.ADMIN_CONFIG.apiUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action, token: ses.token }, body)),
+    });
+    let out = {};
+    try { out = await res.json(); } catch (e) { /* not JSON */ }
+    if (!res.ok || !out.ok) { const e = new Error(out.error || 'Something went wrong. Please try again.'); e.out = out; throw e; }
+    return out;
+  }
+
+  const toBase64 = (file) => new Promise((ok, no) => {
+    const f = new FileReader();
+    f.onload = () => ok(String(f.result).split(',')[1]);
+    f.onerror = no;
+    f.readAsDataURL(file);
+  });
+
+  function showStatus(kind, text, link) {
+    const el = $('igStatus');
+    el.hidden = false;
+    el.className = 'igs' + (kind ? ' ' + kind : '');
+    el.textContent = text;
+    if (link) {
+      el.append(' ');
+      const a = document.createElement('a');
+      a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'View the post';
+      el.append(a);
+    }
+  }
+
+  const dayText = (ms) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  async function setupPost(id, name) {
+    if (!session()) return;
+    const btn = $('post');
+    btn.hidden = false;
+    try {
+      const st = await api('instaStatus', { mosqueId: id });
+      if (st.posted) showStatus('ok', 'Already posted on Instagram' + (st.posted.at ? ' on ' + dayText(st.posted.at) : '') + '.', st.posted.permalink);
+      else showStatus('', 'Not posted on Instagram yet.');
+    } catch (e) { showStatus('err', e.message); }
+    btn.addEventListener('click', async () => {
+      if (!confirm('Post these 4 slides of ' + name + ' with the caption on Instagram (@salahewaqt) now?\n\nEveryone following @salahewaqt will see it.')) return;
+      const label = btn.querySelector('span');
+      document.querySelectorAll('.dl').forEach((b) => { b.disabled = true; });
+      label.textContent = 'Preparing…';
+      try {
+        const files = await makeFiles();
+        const images = await Promise.all(files.map(toBase64));
+        label.textContent = 'Posting… (up to a minute)';
+        let r;
+        try {
+          r = await api('instaPost', { mosqueId: id, images, caption });
+        } catch (e) {
+          if (!(e.out && e.out.already)) throw e;
+          if (!confirm(name + ' is already posted on Instagram.\n\nPost it again?')) { label.textContent = 'Post on Instagram'; return; }
+          label.textContent = 'Posting… (up to a minute)';
+          r = await api('instaPost', { mosqueId: id, images, caption, again: true });
+        }
+        showStatus('ok', 'Posted on Instagram.', r.permalink);
+        label.textContent = 'Posted';
+      } catch (e) {
+        showStatus('err', 'Not posted. ' + e.message);
+        label.textContent = 'Post on Instagram';
+      } finally {
+        document.querySelectorAll('.dl').forEach((b) => { b.disabled = false; });
+      }
+    });
+  }
+
   async function load() {
     const id = new URLSearchParams(location.search).get('m');
     if (!id) { $('msg').textContent = 'This link is missing the masjid code.'; return; }
@@ -174,6 +255,7 @@
     }));
     $('copy').addEventListener('click', busy($('copy'), 'Copying…', async () => ((await copyCaption()) ? 'Copied' : 'Try again')));
     document.querySelectorAll('.dl').forEach((b) => { b.disabled = false; });
+    setupPost(id, name);
   }
 
   load();

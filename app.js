@@ -683,7 +683,7 @@
       photoCard(m),
       h('section', { class: 'mp-card' },
         h('span', { class: 'lbl' }, 'Instagram post'),
-        h('p', { class: 'meta', style: 'margin:0' }, '4 slides with this masjid\'s name, area and timings, and a ready caption. Download them or, on a phone, share straight to Instagram.'),
+        h('p', { class: 'meta', style: 'margin:0' }, '4 slides with this masjid\'s name, area and timings, and a ready caption. Post straight to @salahewaqt, or download or share them.'),
         h('a', { class: 'btn btn-gold', href: 'insta.html?m=' + encodeURIComponent(m.id), target: '_blank', rel: 'noopener' }, 'Open Instagram post')),
       h('section', { class: 'mp-sec' },
         h('span', { class: 'lbl' }, 'Current timings in the app'),

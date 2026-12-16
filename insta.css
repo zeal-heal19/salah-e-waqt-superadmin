@@ -27,3 +27,8 @@ html, body { background: #0B0E1C; color: #fff; font-family: Poppins, system-ui, 
 .scaler { width: 100%; aspect-ratio: 1080 / 1350; overflow: hidden; border-radius: 10px; box-shadow: 0 12px 40px rgba(0,0,0,.5); position: relative; }
 .slide { position: absolute !important; left: 0; top: 0; transform-origin: 0 0; }
 .slide h1 { overflow-wrap: anywhere; }
+.dl.ig { background: linear-gradient(135deg, #F58529, #DD2A7B 55%, #8134AF); color: #fff; }
+.igs { background: #1B2240; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 12px 16px; font-size: 14px; line-height: 1.5; }
+.igs.ok { border-color: rgba(76,175,122,.6); }
+.igs.err { border-color: rgba(255,138,128,.7); }
+.igs a { color: #F3D77A; font-weight: 600; }
