@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instagram post · Salah-e-Waqt</title>
-<link rel="stylesheet" href="insta.css?v=2">
+<link rel="stylesheet" href="insta.css?v=3">
 </head>
 <body>
 <header class="bar">
@@ -309,8 +309,21 @@
 </div></div><figcaption>Slide 4</figcaption></figure>
   </div>
 </main>
+<dialog id="shareBox" class="sbox" aria-labelledby="sbCopied">
+  <h2 id="sbCopied">Caption copied ✓</h2>
+  <ol>
+    <li>Tap <b>Open Instagram</b> and choose <b>Instagram → Feed</b>.</li>
+    <li>The 4 slides are selected. Tap <b>Next</b> (and Next again).</li>
+    <li>Tap <b>Add a caption…</b>, then long-press and tap <b>Paste</b>.</li>
+    <li>Tap <b>Share</b>.</li>
+  </ol>
+  <p>Instagram doesn't let websites fill in the caption, so it has to be pasted.</p>
+  <button id="sbOpen" class="dl ig" type="button">Open Instagram</button>
+  <button id="sbCopy" class="dl line" type="button">Copy caption again</button>
+  <button id="sbClose" class="sclose" type="button">Close</button>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
 <script src="config.js"></script>
-<script src="insta.js?v=2"></script>
+<script src="insta.js?v=3"></script>
 </body>
 </html>

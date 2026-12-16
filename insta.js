@@ -198,6 +198,20 @@
     });
   }
 
+  function showShareBox(files, copied) {
+    const box = $('shareBox');
+    $('sbCopied').textContent = copied ? 'Caption copied ✓' : 'Copy the caption first';
+    $('sbCopy').textContent = copied ? 'Copy caption again' : 'Copy caption';
+    $('sbCopy').onclick = async () => { $('sbCopied').textContent = (await copyCaption()) ? 'Caption copied ✓' : 'Could not copy. Use the Copy caption button on the page.'; };
+    $('sbOpen').onclick = async () => {
+      await copyCaption();
+      try { await navigator.share({ files, text: caption }); } catch (e) { /* closed the share menu */ }
+      box.close();
+    };
+    $('sbClose').onclick = () => box.close();
+    box.showModal();
+  }
+
   async function load() {
     const id = new URLSearchParams(location.search).get('m');
     if (!id) { $('msg').textContent = 'This link is missing the masjid code.'; return; }
@@ -235,11 +249,14 @@
     const share = $('share');
     const probe = new File([new Blob(['x'], { type: 'image/jpeg' })], 'x.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [probe] }) && matchMedia('(pointer: coarse)').matches) share.hidden = false;
+    // Instagram drops any text shared with pictures, so the caption is
+    // copied first and the steps are shown. "Open Instagram" is a fresh tap,
+    // which phones need before they open the share menu.
     share.addEventListener('click', busy(share, 'Preparing…', async () => {
-      await copyCaption();
       const files = await makeFiles();
-      await navigator.share({ files });
-      return 'Caption copied, paste it';
+      const copied = await copyCaption();
+      showShareBox(files, copied);
+      return 'Share to Instagram';
     }));
     $('dl').addEventListener('click', busy($('dl'), 'Preparing…', async () => {
       const files = await makeFiles();

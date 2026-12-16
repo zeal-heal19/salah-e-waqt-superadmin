@@ -32,3 +32,10 @@ html, body { background: #0B0E1C; color: #fff; font-family: Poppins, system-ui, 
 .igs.ok { border-color: rgba(76,175,122,.6); }
 .igs.err { border-color: rgba(255,138,128,.7); }
 .igs a { color: #F3D77A; font-weight: 600; }
+.sbox { margin: auto; width: min(420px, calc(100% - 32px)); background: #1B2240; color: #fff; border: 1px solid rgba(243,215,122,.4); border-radius: 18px; padding: 20px; }
+.sbox::backdrop { background: rgba(0,0,0,.6); }
+.sbox h2 { font-size: 18px; color: #F3D77A; margin-bottom: 10px; }
+.sbox ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.sbox p { margin: 12px 0 14px; font-size: 12.5px; color: rgba(255,255,255,.7); }
+.sbox .dl { width: 100%; justify-content: center; margin-top: 8px; }
+.sclose { width: 100%; min-height: 44px; margin-top: 8px; background: none; border: none; color: rgba(255,255,255,.75); font: 500 14px Poppins, sans-serif; cursor: pointer; }
