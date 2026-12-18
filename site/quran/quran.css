@@ -1,0 +1,35 @@
+@font-face{font-family:IndoPak;src:url(/quran/indopak.woff2) format("woff2");font-display:block}
+:root{--bg:#14403A;--bg2:#0B2420;--paper:#FFFAEC;--edge:#EADFC0;--ink:#16120A;--gold:#B8912B;--hl:#F6E3A6;--rule:#D9C48A;--fold:70,48,12}
+.dark{--bg:#14161F;--bg2:#0B0C12;--paper:#1C1E28;--edge:#2A2D3A;--ink:#EFE7D2;--gold:#D4AF37;--hl:#4A3F1C;--rule:#4B4636;--fold:0,0,0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(100% 80% at 50% 30%,var(--bg),var(--bg2));color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;touch-action:pan-y pinch-zoom}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;flex:none}header img{height:38px;display:block}header div{flex:1;min-width:0;line-height:1.25}header b{display:block;font-size:17px}header span{font-size:13px;color:rgba(255,255,255,.8)}
+button{font:inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:24px;min-height:44px;min-width:44px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #F3D77A;outline-offset:2px}button:disabled{opacity:.35}
+header button{display:grid;place-items:center;padding:0}header svg{width:21px;height:21px;fill:none;stroke:#F3D77A;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}#msg{padding:24px;text-align:center}
+footer{display:flex;gap:12px;justify-content:center;align-items:center;padding:8px 12px calc(10px + env(safe-area-inset-bottom));flex:none}
+footer button{font-size:26px;line-height:1;width:60px}#play{width:auto;min-width:150px;font-size:16px;font-weight:600;background:#D4AF37;border-color:#D4AF37;color:#1C1606;display:flex;gap:10px;align-items:center;justify-content:center}
+#play i{border-left:13px solid #1C1606;border-top:8px solid transparent;border-bottom:8px solid transparent}#play.on i{border:0;width:13px;height:15px;border-left:4px solid #1C1606;border-right:4px solid #1C1606}
+#from{white-space:nowrap;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:50;padding:0 20px;background:#14403A;border-color:#D4AF37;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}#from[hidden]{display:none}
+/* The whole book is mirrored and every page is mirrored back: the library only knows left-to-right books, an Arabic book opens the other way. */
+.book{transform:scaleX(-1)}.leaf{background:var(--paper);overflow:hidden}.face{transform:scaleX(-1);width:100%;height:100%;position:relative;background:var(--paper);color:var(--ink);box-shadow:inset 0 0 40px var(--edge)}
+.frame{position:absolute;inset:6px;border:1.5px solid var(--gold);border-radius:4px}.frame:after{content:"";position:absolute;inset:3px;border:1px solid var(--gold);opacity:.5;border-radius:2px}
+.ph{position:absolute;left:18px;right:18px;top:12px;height:22px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--gold);font-weight:600}
+.lines{position:absolute;left:20px;right:20px;top:36px;bottom:14px;display:grid;grid-template-rows:repeat(15,1fr);grid-template-columns:100%;direction:rtl}
+.ln{display:flex;justify-content:space-between;align-items:center;min-height:0;white-space:pre;font-family:IndoPak;font-size:var(--fs);line-height:1}.ln.mid{justify-content:center;gap:.3em}
+.w{border-radius:5px}.w.hl{background:var(--hl);box-shadow:0 0 0 2px var(--hl)}
+.head{grid-row:1;display:grid;place-items:center;border:1.5px solid var(--gold);border-radius:8px;margin:2px 0;background:color-mix(in srgb,var(--gold) 14%,transparent);font-family:IndoPak;font-size:calc(var(--fs)*1.02);line-height:1}
+.cover .face{background:radial-gradient(90% 70% at 50% 40%,#1E5A4E,#0E2A25);color:#F3D77A;box-shadow:none;display:grid;place-items:center;text-align:center}.cover .ar{font-family:IndoPak;font-size:46px;line-height:1.9}.cover h1{margin:0;font-size:26px;color:#fff}.cover p{color:rgba(255,255,255,.85);font-size:15px;line-height:1.6;margin:10px 24px}
+#measure{position:absolute;visibility:hidden;left:0;top:0;white-space:pre;direction:rtl;font-family:IndoPak;font-size:100px;pointer-events:none}
+.mr{display:flex;width:max-content}.mr span{flex:none}.w{flex:none}
+/* thin ruled line under every line of text (not the last one, the frame closes the page) */
+.ln{position:relative}.ln:not(:last-child):after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--rule);pointer-events:none}
+/* two pages side by side: a wider inner margin, the paper curving into the fold, and a dark centre line */
+.two .face:after{content:"";position:absolute;top:0;bottom:0;width:46px;pointer-events:none}
+.two .rt .face:after{left:0;border-left:2px solid rgba(var(--fold),.75);background:linear-gradient(to right,rgba(var(--fold),.42),rgba(var(--fold),.14) 35%,transparent)}
+.two .lt .face:after{right:0;border-right:2px solid rgba(var(--fold),.75);background:linear-gradient(to left,rgba(var(--fold),.42),rgba(var(--fold),.14) 35%,transparent)}
+.two .rt .frame{left:20px}.two .rt .lines{left:34px}.two .rt .ph{left:32px}
+.two .lt .frame{right:20px}.two .lt .lines{right:34px}.two .lt .ph{right:32px}
+.cover .credit{font-size:12px;margin-top:26px;color:rgba(255,255,255,.75)}

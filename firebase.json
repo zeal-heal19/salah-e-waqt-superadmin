@@ -38,9 +38,29 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/quran/*",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
       }
     ],
     "rewrites": [
+      {
+        "source": "/quran/data/**",
+        "function": {
+          "functionId": "quranData",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/quran/*",
+        "destination": "/quran/index.html"
+      },
       {
         "source": "/p/**",
         "function": {
