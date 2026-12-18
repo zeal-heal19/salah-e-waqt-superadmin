@@ -116,7 +116,6 @@ dl.facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap:
 .stat { padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
 .stat span { display: block; font-size: 12px; color: var(--muted); }
 .stat strong { font-size: 28px; }
-.split { display: flex; flex-wrap: wrap; gap: 16px; }
 #map { flex: 1 1 320px; min-height: 360px; border-radius: 18px; border: 1px solid var(--line); background: #1A2B3A; }
 .tablebox { flex: 1 1 380px; min-width: 0; overflow-x: auto; border-radius: 18px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -124,7 +123,6 @@ th { text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 600; co
 td { padding: 12px 14px; border-top: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
 td.n, th.n { text-align: right; }
 td small { display: block; font-size: 12px; color: var(--faint); }
-tr.sel td { background: rgba(212,175,55,0.08); }
 tbody tr { cursor: pointer; }
 
 /* send promotion */
@@ -185,6 +183,20 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .dstat .l i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .dstat strong { font-size: 30px; line-height: 1.1; }
 .dstat small { font-size: 12px; color: var(--faint); }
+.fbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.fnums { display: flex; flex-wrap: wrap; gap: 12px 36px; }
+.fnums div { display: flex; flex-direction: column; }
+.fnums span { font-size: 12px; color: var(--muted); }
+.fnums strong { font-size: 26px; line-height: 1.2; }
+.fnums .gold { color: var(--gold-text); }
+.fbtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.fbar > .meta { flex-basis: 100%; margin: 0; }
+.dmap { height: 380px; flex: none !important; }
+.sortb { padding: 8px 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.sortb span { opacity: 0.3; font-size: 10px; }
+.sortb.on { color: var(--gold-text); }
+.sortb.on span { opacity: 1; }
+.sortb:focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; border-radius: 4px; }
 .dtools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .dsearch { position: relative; display: flex; align-items: center; flex: 0 1 320px; }
 .dsearch svg { position: absolute; left: 14px; color: var(--faint); }

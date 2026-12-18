@@ -20,9 +20,10 @@
     rejecting: null, // key of the card whose reject box is open
     busy: null, // key of the card whose action is running
     results: {}, // registration id -> {kind, username, phone, message}
-    selected: null, // masjid id highlighted on the subscribers page
     promo: newPromo(),
     dashFilter: 'attention', // masjid dashboard filter
+    dashSort: 'updated', // 'updated' (longest without an update first) or 'followers' (most first)
+    dashMap: false, // followers map open on the dashboard
     openMasjid: null, // masjid id whose details panel is open
     add: newAdd(), // "Add masjid" form on the Registrations page
     phoneEdit: null, // {id, value, busy}: changing a masjid's number in the details panel
@@ -107,6 +108,7 @@
     megaphone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"></path><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"></path>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path>',
     send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"></path>',
+    poster: '<rect x="5" y="3" width="14" height="18" rx="1.5"></rect><path d="M8.5 7h7M9 11h3v3H9zM15 11v3M9 17.5h6"></path>',
     pin: '<path d="M12 22s-8-6.4-8-12a8 8 0 0 1 16 0c0 5.6-8 12-8 12z"></path><circle cx="12" cy="10" r="3"></circle>',
     grid: '<rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path>',
@@ -165,7 +167,8 @@
 
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
-    return ['home', 'dashboard', 'azan', 'registrations', 'subscribers', 'promo', 'deletions', 'team', 'wabot'].includes(r) ? r : 'home';
+    if (r === 'subscribers') return 'dashboard'; // old bookmarks: that page is now part of the dashboard
+    return ['home', 'dashboard', 'azan', 'registrations', 'promo', 'deletions', 'team', 'wabot'].includes(r) ? r : 'home';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -199,7 +202,7 @@
     if (map) { map.remove(); map = null; }
     if (addMap) { addMap.remove(); addMap = null; }
     app.replaceChildren(S.session ? shell() : loginView(loginError));
-    if (S.session && route() === 'subscribers' && S.data) drawMap();
+    if (S.session && route() === 'dashboard' && S.data && S.dashMap && !S.season.on) drawMap();
     if (S.session && route() === 'registrations' && S.data && S.add.open) drawAddMap();
   }
 
@@ -267,7 +270,6 @@
       navWarn('dashboard', 'Masjid dashboard', I.grid, d ? d.masjids.filter((m) => !m.isTest).map(health).filter((x) => x.kind !== 'green').length : null),
       nav('azan', 'Azan approvals', I.music, d ? d.azans.length : null),
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
-      nav('subscribers', 'Subscribers', I.people, null),
       nav('promo', 'Send promotion', I.megaphone, null),
       nav('team', 'Marketing team', I.people, S.team ? S.team.masjids.filter((x) => x.stage === 'review').length : null),
       nav('wabot', 'WhatsApp bot', I.wa, S.wa && S.wa.bot && !S.wa.bot.connected ? 1 : null),
@@ -280,7 +282,6 @@
     if (!d && S.loading) body = h('div', { class: 'loading' }, 'Loading…');
     else if (!d) body = h('div', { class: 'empty' }, S.error || 'Could not load.', ' ', h('button', { class: 'btn btn-line', type: 'button', onclick: () => load() }, 'Try again'));
     else if (r === 'registrations') body = registrationsView(d);
-    else if (r === 'subscribers') body = subscribersView(d);
     else if (r === 'promo') body = promoView(d);
     else if (r === 'deletions') body = deletionsView();
     else if (r === 'team') body = teamView();
@@ -435,7 +436,8 @@
 
   function dashboardView(d) {
     const all = d.masjids.map((m) => ({ m, hl: health(m) }))
-      .sort((a, b) => (b.hl.days === null ? 1e9 : b.hl.days) - (a.hl.days === null ? 1e9 : a.hl.days) || b.m.total - a.m.total);
+      .sort((a, b) => (S.dashSort === 'followers' ? b.m.total - a.m.total || b.m.activeWeek - a.m.activeWeek : 0) ||
+        (b.hl.days === null ? 1e9 : b.hl.days) - (a.hl.days === null ? 1e9 : a.hl.days) || b.m.total - a.m.total);
     const realAll = all.filter((x) => !x.m.isTest);
     const n = (k) => realAll.filter((x) => x.hl.kind === k).length;
     const counts = { all: all.length, attention: realAll.length - n('green'), green: n('green'), never: n('never') };
@@ -446,7 +448,7 @@
       h('div', null, h('h1', null, seasonOn ? 'Ramadan & Eid check' : 'Masjid dashboard'),
         h('p', { class: 'lead' }, seasonOn
           ? 'Which masjids updated their Ramadan timetable, Taraweeh and Eid timing in the dates you choose.'
-          : 'Which masjids keep their timings up to date, and how to reach them. Click a masjid for all its details.')),
+          : 'Timings, followers, contact and poster of every masjid in one place. Click a masjid for all its details.')),
       h('div', { class: 'headbtns' },
         waLangPicker(),
         h('button', {
@@ -463,6 +465,16 @@
       card('Up to date', counts.green, 'updated in the last ' + GREEN_DAYS + ' days', 'var(--green)', 'green'),
       card('Check soon', n('amber'), 'no update for ' + (GREEN_DAYS + 1) + ' to ' + (RED_DAYS - 1) + ' days', 'var(--amber)', 'attention'),
       card('Not updating', n('red') + n('never'), RED_DAYS + ' days or more, or never', 'var(--red)', 'attention'));
+    const sum = (k) => realAll.reduce((t, x) => t + (x.m[k] || 0), 0);
+    const followers = h('section', { class: 'fbar', 'aria-label': 'Followers' },
+      h('div', { class: 'fnums' }, [['Total followers', 'total', true], ['Active this week', 'activeWeek'], ['Active this month', 'active']].map(([label, k, gold]) =>
+        h('div', null, h('span', null, label), h('strong', { class: gold ? 'gold' : null }, sum(k).toLocaleString('en-IN'))))),
+      h('div', { class: 'fbtns' },
+        h('button', { class: 'btn btn-line', type: 'button', 'aria-expanded': S.dashMap ? 'true' : 'false', 'aria-controls': 'map',
+          onclick: () => { S.dashMap = !S.dashMap; render(); } }, icon(I.pin), S.dashMap ? 'Hide map' : 'Show map'),
+        h('button', { class: 'btn btn-line', type: 'button', disabled: S.recounting, onclick: recount }, icon(I.refresh), S.recounting ? 'Counting…' : 'Recount now')),
+      h('p', { class: 'meta' }, 'Followers = phones that opened the app in the last 60 days. Counted every day at 3:30 AM, without test masjids.'));
+    const mapBox = S.dashMap ? h('div', { id: 'map', class: 'dmap', role: 'region', 'aria-label': 'Map of masjids. Bigger circle = more followers.' }) : null;
     const tabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filter masjids' },
       [['attention', 'Needs attention'], ['all', 'All'], ['green', 'Up to date'], ['never', 'Never updated']].map(([k, label]) =>
         h('button', { type: 'button', role: 'tab', 'aria-selected': f === k ? 'true' : 'false', onclick: setF(k) }, label + ' · ' + counts[k])));
@@ -490,16 +502,20 @@
           m.phone ? h('a', { class: 'ibtn wa', href: waLink(m.phone, waText(m, hl)), target: '_blank', rel: 'noopener',
             'aria-label': (hl.kind === 'green' ? 'WhatsApp ' : 'Send a timing reminder on WhatsApp to ') + m.name,
             title: hl.kind === 'green' ? 'WhatsApp' : 'WhatsApp timing reminder' }, icon(I.wa)) : null,
+          h('a', { class: 'ibtn', href: posterUrl(m), target: '_blank', rel: 'noopener', title: 'Poster', 'aria-label': 'Poster of ' + m.name }, icon(I.poster)),
           h('button', { type: 'button', class: 'ibtn gold', onclick: () => openMasjid(m.id), 'aria-label': 'Details of ' + m.name }, icon(I.chev)))));
     });
+    const sortTh = (key, label, cls) => h('th', { scope: 'col', class: cls || null, 'aria-sort': S.dashSort === key ? 'descending' : 'none' },
+      h('button', { type: 'button', class: 'sortb' + (S.dashSort === key ? ' on' : ''), title: key === 'followers' ? 'Most followers first' : 'Longest without an update first',
+        onclick: () => { S.dashSort = key; render(); } }, label, h('span', { 'aria-hidden': 'true' }, ' ▼')));
     const table = shown.length ? h('div', { class: 'tablebox', style: 'flex:none' }, h('table', { class: 'dtable' },
       h('thead', null, h('tr', null,
-        h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col' }, 'Timings last updated'), h('th', { scope: 'col', class: 'n' }, 'Followers'),
-        h('th', { scope: 'col' }, 'Contact from registration'), h('th', { scope: 'col', class: 'n' }, 'Reach out'))),
+        h('th', { scope: 'col' }, 'Masjid'), sortTh('updated', 'Timings last updated'), sortTh('followers', 'Followers', 'n'),
+        h('th', { scope: 'col' }, 'Contact from registration'), h('th', { scope: 'col', class: 'n' }, 'Reach out and poster'))),
       h('tbody', { id: 'dash-rows' }, rows)))
       : h('div', { class: 'empty' }, f === 'attention' ? 'Every masjid updated its timings in the last ' + GREEN_DAYS + ' days.' : 'No masjids here.');
     const legend = h('p', { class: 'meta' }, 'Green: updated in the last ' + GREEN_DAYS + ' days · Amber: ' + (GREEN_DAYS + 1) + ' to ' + (RED_DAYS - 1) + ' days · Red: ' + RED_DAYS + ' days or more, or never updated since registration.');
-    return [head, stats, tools, table, legend];
+    return [head, stats, followers, mapBox, tools, table, legend];
   }
 
   // ---- Ramadan & Eid check (shown on the dashboard when switched on)
@@ -681,6 +697,10 @@
             setTimeout(() => { const el = document.getElementById('pe-in'); if (el) el.focus(); }, 0); },
         }, m.phone ? 'Change number' : '+ Add number')),
       photoCard(m),
+      h('section', { class: 'mp-card' },
+        h('span', { class: 'lbl' }, 'Poster for the masjid'),
+        h('p', { class: 'meta', style: 'margin:0' }, 'A4 poster with this masjid\'s name and the QR code to download the app. Print it and put it up in the masjid.'),
+        h('a', { class: 'btn btn-gold', href: posterUrl(m), target: '_blank', rel: 'noopener' }, icon(I.poster), 'Open poster')),
       h('section', { class: 'mp-card' },
         h('span', { class: 'lbl' }, 'Instagram post'),
         h('p', { class: 'meta', style: 'margin:0' }, '4 slides with this masjid\'s name, area and timings, and a ready caption. Post straight to @salahewaqt, or download or share them.'),
@@ -1081,50 +1101,14 @@
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { delete S.results[id]; render(); } }, 'Done')));
   }
 
-  // ---- Subscribers
+  // ---- Followers on the dashboard: count, map and poster
 
-  function subscribersView(d) {
-    const real = d.masjids.filter((m) => !m.isTest);
-    const total = real.reduce((n, m) => n + m.total, 0);
-    const active = real.reduce((n, m) => n + m.activeWeek, 0);
-    const month = real.reduce((n, m) => n + m.active, 0);
-    const head = h('div', { class: 'head' },
-      h('div', null, h('h1', null, 'Subscribers'),
-        h('p', { class: 'lead' }, 'Followers = phones that opened the app in the last 60 days, so uninstalled phones drop off by themselves. ' +
-          'Counts update daily at 3:30 AM. Test masjids are not counted.')),
-      h('div', { class: 'headbtns' },
-        h('button', { class: 'btn btn-line', type: 'button', onclick: async (e) => {
-          e.currentTarget.disabled = true;
-          try { await api('recountStats'); toast('Counts updated.'); await load(true); } catch (ex) { toast(ex.message); render(); }
-        } }, icon(I.refresh), 'Recount now')));
-    const stats = h('div', { class: 'stats' },
-      stat('Masjids', real.length), stat('Total followers', total, true), stat('Active this week', active), stat('Active this month', month));
-    const rows = d.masjids.map((m) => h('tr', {
-      class: S.selected === m.id ? 'sel' : null, tabindex: 0,
-      onclick: () => selectMasjid(m.id),
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMasjid(m.id); } },
-    },
-      h('td', null, m.name, m.isTest ? h('span', { class: 'testpill' }, 'TEST') : null, h('small', null, m.id)),
-      h('td', { class: 'n', style: 'color:var(--gold-text);font-weight:600' }, m.total),
-      h('td', { class: 'n' }, m.activeWeek),
-      h('td', { class: 'n' }, h('a', {
-        href: 'poster.html?m=' + encodeURIComponent(m.id), target: '_blank', rel: 'noopener',
-        onclick: (e) => e.stopPropagation(), 'aria-label': 'Poster for ' + m.name,
-      }, 'Poster'))));
-    const table = h('div', { class: 'tablebox' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Masjid'), h('th', { scope: 'col', class: 'n' }, 'Followers'),
-        h('th', { scope: 'col', class: 'n' }, 'Active this week'), h('th', { scope: 'col', class: 'n' }, h('span', { class: 'sr-only' }, 'Poster')))),
-      h('tbody', null, rows)));
-    return [head, stats, h('div', { class: 'split' }, h('div', { id: 'map', role: 'region', 'aria-label': 'Map of masjids' }), table)];
-  }
+  function posterUrl(m) { return 'poster.html?m=' + encodeURIComponent(m.id); }
 
-  function stat(label, value, gold) {
-    return h('div', { class: 'stat' }, h('span', null, label), h('strong', { style: gold ? 'color:var(--gold-text)' : null }, value));
-  }
-
-  function selectMasjid(id) {
-    S.selected = S.selected === id ? null : id;
-    render();
+  async function recount() {
+    S.recounting = true; render();
+    try { await api('recountStats'); await load(true); toast('Counts updated.'); } catch (ex) { toast(ex.message); }
+    S.recounting = false; render();
   }
 
   function drawMap() {
@@ -1137,9 +1121,8 @@
     }).addTo(map);
     if (!pts.length) { map.setView([21.15, 79.09], 9); return; }
     const max = Math.max(1, ...pts.map((m) => m.total));
-    let focus = null;
     pts.forEach((m) => {
-      const sel = S.selected === m.id;
+      const sel = S.openMasjid === m.id;
       const c = L.circleMarker([m.lat, m.lng], {
         radius: 7 + 16 * Math.sqrt(m.total / max),
         color: sel ? '#FFFFFF' : '#D4AF37', weight: sel ? 3 : 2, fillColor: '#D4AF37', fillOpacity: 0.35,
@@ -1147,11 +1130,9 @@
       const tip = document.createElement('div');
       tip.append(h('strong', null, m.name), h('br'), m.total + ' followers · ' + m.activeWeek + ' active this week');
       c.bindTooltip(tip);
-      c.on('click', () => selectMasjid(m.id));
-      if (sel) focus = m;
+      c.on('click', () => openMasjid(m.id));
     });
-    if (focus) map.setView([focus.lat, focus.lng], 14);
-    else map.fitBounds(L.latLngBounds(pts.map((m) => [m.lat, m.lng])).pad(0.3));
+    map.fitBounds(L.latLngBounds(pts.map((m) => [m.lat, m.lng])).pad(0.3));
   }
 
   // ---- Send promotion

@@ -2,9 +2,9 @@
 
 Web version of the app's super admin section, hosted on GitHub Pages.
 
+- **Masjid dashboard:** timings freshness, followers (with map), contact and poster of every masjid in one place.
 - **Azan approvals:** listen to custom Azans uploaded by Moazzams; approve or reject with a reason.
 - **Registrations:** approve a masjid (creates its masjid record and login) or reject it, then send the WhatsApp message.
-- **Subscribers:** followers and weekly active users per masjid, on a map and in a table.
 
 ## How it works
 
