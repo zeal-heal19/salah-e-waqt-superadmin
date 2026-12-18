@@ -367,3 +367,10 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .tog { flex: none; width: 52px; height: 30px; border-radius: 999px; border: none; padding: 3px; background: rgba(255,255,255,0.2); display: flex; justify-content: flex-start; cursor: pointer; }
 .tog.on { background: var(--green); justify-content: flex-end; }
 .tog span { width: 24px; height: 24px; border-radius: 50%; background: #fff; display: block; }
+
+/* Edit masjid name, in the details panel */
+.ne { display: flex; flex-direction: column; gap: 12px; }
+.ne .actions { justify-content: flex-end; }
+.ne-full { margin: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.ne-full strong { font-size: 15px; }
+.ne-err { margin: 0; color: var(--red); font-size: 14px; }

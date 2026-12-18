@@ -51,10 +51,20 @@
     return words.find((w) => w.length > 2 && !GENERIC.includes(w.toLowerCase())) || words[0] || name;
   }
 
-  // Long names get smaller so they stay within two lines.
+  // Long names get smaller so they stay within two lines. When the text
+  // needs more room, the gaps tighten first and then the name shrinks, so
+  // the store buttons always stay inside the gold border.
   function sizeName(el, text) {
     const len = text.length;
-    el.style.fontSize = (len <= 20 ? 80 : len <= 28 ? 68 : len <= 38 ? 56 : len <= 52 ? 46 : 38) + 'px';
+    let size = len <= 20 ? 80 : len <= 28 ? 68 : len <= 38 ? 56 : len <= 52 ? 46 : 38;
+    const poster = $('poster');
+    const set = () => { el.style.fontSize = size + 'px'; };
+    const bad = () => el.offsetHeight > size * 1.12 * 2.5 || el.scrollWidth > el.clientWidth ||
+      $('pFoot').offsetTop + $('pFoot').offsetHeight > 1754 - 56;
+    poster.classList.remove('tight');
+    set();
+    if (bad()) poster.classList.add('tight');
+    while (bad() && size > 30) { size -= 2; set(); }
   }
 
   function drawQr(id) {
@@ -97,7 +107,6 @@
     const word = searchWord(name);
     $('barName').textContent = name;
     $('pName').textContent = name;
-    sizeName($('pName'), name);
     $('pArea').textContent = info.area || '';
     $('pTyped').textContent = word;
     $('pWord').textContent = word;
@@ -107,6 +116,8 @@
     drawQr(id);
     msg.hidden = true;
     $('stage').hidden = false;
+    await Promise.all(WEIGHTS.map((w) => document.fonts.load(w + ' 40px Poppins'))).catch(() => {});
+    sizeName($('pName'), name); // measured, so only once it is on the page in its own font
     fit();
     window.addEventListener('resize', fit);
     await document.fonts.ready;

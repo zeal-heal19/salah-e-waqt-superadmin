@@ -26,6 +26,7 @@
     dashMap: false, // followers map open on the dashboard
     openMasjid: null, // masjid id whose details panel is open
     add: newAdd(), // "Add masjid" form on the Registrations page
+    nameEdit: null, // {id, name, place, busy, error}: changing a masjid's name in the details panel
     phoneEdit: null, // {id, value, busy}: changing a masjid's number in the details panel
     season: loadSeason(), // Ramadan & Eid check: {on, from, to} (dates as yyyy-mm-dd), remembered on this computer
     seasonFilter: 'missing',
@@ -429,6 +430,7 @@
     const id = S.openMasjid;
     S.openMasjid = null;
     S.phoneEdit = null;
+    S.nameEdit = null;
     render();
     setTimeout(() => { const b = document.querySelector('[data-open="' + CSS.escape(id || '') + '"]'); if (b) b.focus(); }, 0);
   }
@@ -678,6 +680,11 @@
       h('div', { class: 'mp-head' },
         h('div', null, h('h2', null, m.name), h('p', { class: 'meta' }, [m.area, m.pincode, m.id].filter(Boolean).join(' · '))),
         h('button', { type: 'button', id: 'panel-close', class: 'ibtn', onclick: closeMasjid, 'aria-label': 'Close details' }, icon(I.close))),
+      S.nameEdit && S.nameEdit.id === m.id ? nameEditBox(m) : h('button', {
+        class: 'btn btn-line', type: 'button', id: 'name-edit',
+        onclick: () => { S.nameEdit = { id: m.id, name: m.shortName || m.name, place: m.place || '', busy: false, error: '' }; render();
+          setTimeout(() => { const el = document.getElementById('ne-name'); if (el) el.focus(); }, 0); },
+      }, 'Edit masjid name'),
       h('div', { class: 'mp-status k-' + hl.kind }, h('i'), h('div', null, h('strong', null, statusLong), h('span', null, lastLine))),
       h('section', { class: 'mp-card' },
         h('span', { class: 'lbl' }, m.phoneByAdmin ? 'Contact number' : 'Contact given at registration'),
@@ -762,6 +769,46 @@
     try { await api('setTestMasjid', { id: m.id, test }); m.isTest = test; toast(test ? 'Marked as a test masjid.' : 'Counted again.'); }
     catch (e) { toast(e.message); }
     render();
+  }
+
+  // Changes the name in the app, in search and on the poster together.
+  function nameEditBox(m) {
+    const E = S.nameEdit;
+    const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+    const places = () => E.place.split(',').map(tidy).filter(Boolean);
+    const full = h('strong');
+    const show = () => { full.textContent = [tidy(E.name), ...places()].join(', '); };
+    show();
+    const box = (id, key, label, hint, max) => h('div', { class: 'field' },
+      h('label', { for: id }, label),
+      h('input', { id, type: 'text', maxlength: max, value: E[key], autocomplete: 'off', disabled: E.busy,
+        oninput: (e) => { E[key] = e.target.value; show(); } }),
+      h('small', { class: 'meta' }, hint));
+    const stop = (text) => { E.busy = false; E.error = text; render(); };
+    const save = async (e) => {
+      e.preventDefault();
+      if (E.busy) return;
+      if (tidy(E.name).length < 3) { stop('Please write the masjid name.'); return; }
+      if (E.name.includes(',')) { stop('No comma in the name. Write the area in the second box.'); return; }
+      if (!places().length) { stop('Please write the area and city.'); return; }
+      E.busy = true; E.error = ''; render();
+      try {
+        const r = await api('setMasjidName', { mosqueId: m.id, name: E.name, place: E.place });
+        if (S.nameEdit === E) S.nameEdit = null;
+        toast('Name saved: ' + r.name);
+        await load(true);
+      } catch (err) { stop(err.message); }
+    };
+    return h('form', { class: 'mp-card ne', onsubmit: save },
+      box('ne-name', 'name', 'Masjid name', 'Only the name. This is the big line on the poster.', 80),
+      box('ne-place', 'place', 'Area, city, state', 'Separate with commas. The poster leaves the state out.', 150),
+      h('p', { class: 'ne-full' }, h('span', { class: 'meta' }, 'In the app and in search'), full),
+      E.error ? h('p', { class: 'ne-err', role: 'alert' }, E.error) : null,
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn btn-ghost', type: 'button', disabled: E.busy,
+          onclick: () => { S.nameEdit = null; render(); const b = document.getElementById('name-edit'); if (b) b.focus(); } }, 'Cancel'),
+        h('button', { class: 'btn btn-gold', type: 'submit', disabled: E.busy }, E.busy ? 'Saving…' : 'Save name')),
+      h('small', { class: 'meta' }, 'If the poster is already up in the masjid, print it again after saving.'));
   }
 
   function phoneEditBox(m) {

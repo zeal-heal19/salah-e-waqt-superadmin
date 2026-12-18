@@ -28,7 +28,7 @@ html, body { background: #0B0E1C; color: #fff; font-family: Poppins, system-ui, 
 .brand { font-size: 50px; font-weight: 700; text-align: left; line-height: 1.1; }
 .brand small { display: block; font-size: 22px; font-weight: 500; color: #F3D77A; letter-spacing: 3px; margin-top: 6px; }
 .lead { margin-top: 44px; font-size: 38px; color: rgba(255,255,255,.8); }
-.masjid { margin-top: 12px; font-size: 80px; font-weight: 800; line-height: 1.12; color: #F3D77A; max-width: 1060px; }
+.masjid { margin-top: 12px; font-size: 80px; font-weight: 800; line-height: 1.12; color: #F3D77A; max-width: 1060px; text-wrap: balance; overflow-wrap: anywhere; }
 .area { margin-top: 12px; font-size: 32px; color: rgba(255,255,255,.7); max-width: 1000px; }
 .mid { margin-top: 44px; display: flex; align-items: center; gap: 44px; }
 .phone { width: 400px; height: 770px; flex: none; border-radius: 58px; padding: 12px; position: relative; text-align: left;
@@ -76,3 +76,9 @@ html, body { background: #0B0E1C; color: #fff; font-family: Poppins, system-ui, 
 .store span { display: flex; flex-direction: column; line-height: 1.15; }
 .store small { font-size: 17px; font-weight: 600; letter-spacing: 1px; color: rgba(255,255,255,.75); }
 .store b { font-size: 38px; font-weight: 700; color: #FFFFFF; }
+/* long name or area: smaller gaps, so everything stays inside the border */
+.tight .lead { margin-top: 26px; }
+.tight .area { margin-top: 8px; text-wrap: balance; }
+.tight .mid { margin-top: 26px; }
+.tight .feats { margin-top: 24px; }
+.tight .foot { padding-top: 18px; }
