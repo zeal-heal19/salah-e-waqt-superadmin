@@ -118,6 +118,7 @@
     close: '<path d="M6 6l12 12M18 6L6 18"></path>',
     bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path>',
     search: '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>',
+    tv: '<rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M8 20h8M12 16v4"></path>',
   };
 
   function when(ms) {
@@ -169,7 +170,7 @@
   function route() {
     const r = (location.hash || '').replace(/^#\/?/, '');
     if (r === 'subscribers') return 'dashboard'; // old bookmarks: that page is now part of the dashboard
-    return ['home', 'dashboard', 'azan', 'registrations', 'promo', 'deletions', 'team', 'wabot'].includes(r) ? r : 'home';
+    return ['home', 'dashboard', 'azan', 'registrations', 'promo', 'deletions', 'team', 'wabot', 'displays'].includes(r) ? r : 'home';
   }
   window.addEventListener('hashchange', () => { stopAudio(); render(); });
 
@@ -273,6 +274,7 @@
       nav('registrations', 'Registrations', I.masjid, pendingRegs),
       nav('promo', 'Send promotion', I.megaphone, null),
       nav('team', 'Marketing team', I.people, S.team ? S.team.masjids.filter((x) => x.stage === 'review').length : null),
+      nav('displays', 'Display updates', I.tv, null),
       nav('wabot', 'WhatsApp bot', I.wa, S.wa && S.wa.bot && !S.wa.bot.connected ? 1 : null),
       nav('deletions', 'Account deletions', I.x, S.deletions ? S.deletions.filter((x) => x.status === 'pending').length : null),
       h('div', { class: 'who' },
@@ -287,6 +289,7 @@
     else if (r === 'deletions') body = deletionsView();
     else if (r === 'team') body = teamView();
     else if (r === 'wabot') body = waView();
+    else if (r === 'displays') body = displaysView();
     else if (r === 'azan') body = azanView(d);
     else if (r === 'home') body = homeView(d);
     else body = dashboardView(d);
@@ -1884,6 +1887,94 @@
       assignCard,
       h('h2', { id: 'treview', style: 'margin:8px 0 0;font-size:18px' }, 'Review and pay'), filter, reviewCards, payBar,
       progressList, doneCard];
+  }
+
+  // ---- Display updates (masjid TV displays, delivered by the Moazzam app)
+
+  function displaysView() {
+    const head = h('div', { class: 'head' },
+      h('div', null, h('h1', null, 'Display updates'),
+        h('p', { class: 'lead' }, 'Publish a new version of the masjid TV display. Moazzams who look after a display download it after their next cloud sync, and the display updates the next time they connect.')),
+      h('button', { class: 'btn btn-line', type: 'button', onclick: () => { S.du = null; render(); } }, icon(I.refresh), 'Refresh'));
+    if (!S.du) {
+      if (!S.duLoading) {
+        S.duLoading = true;
+        api('displayUpdates').then((out) => { S.du = out; }).catch((e) => { S.du = { error: e.message }; })
+          .finally(() => { S.duLoading = false; render(); });
+      }
+      return [head, h('div', { class: 'loading' }, 'Loading…')];
+    }
+    if (S.du.error) return [head, h('div', { class: 'empty' }, S.du.error)];
+    const du = S.du;
+    const latest = du.versions[0] || null;
+    const running = du.runs.find((r) => r.status !== 'completed');
+    // Keep checking while a build runs
+    clearTimeout(displaysView._t);
+    if (running && route() === 'displays') displaysView._t = setTimeout(() => { if (route() === 'displays') { S.du = null; render(); } }, 15000);
+
+    const upToDate = !!(latest && latest.commit && du.head && du.head.sha && du.head.sha.startsWith(latest.commit));
+    const note = h('textarea', { rows: 2, maxlength: 200, placeholder: 'What changed? e.g. "Friday Jumu\'ah theme" (shown to you here, not to Moazzams)' });
+    const btn = h('button', { class: 'btn btn-gold', type: 'button', disabled: !!running }, icon(I.send), running ? 'Building…' : 'Publish newest display version');
+    btn.onclick = async () => {
+      if (!note.value.trim()) { toast('Write what changed first.'); note.focus(); return; }
+      if (!confirm('Publish the newest display code (master) to all masjid displays?\n\nMoazzams get the pop-up after their next cloud sync. A display that fails to start the new version goes back to the old one on its own.')) return;
+      btn.disabled = true; btn.textContent = 'Starting…';
+      try {
+        await api('displayPublish', { note: note.value.trim() });
+        toast('Build started. It takes about 1 minute.');
+        setTimeout(() => { S.du = null; render(); }, 4000);
+      } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = 'Publish newest display version'; }
+    };
+
+    const publishCard = h('section', { class: 'card' },
+      h('h2', { style: 'margin:0;font-size:18px' }, 'Publish'),
+      h('div', { class: 'row' },
+        h('span', { class: 'grow' },
+          h('span', { class: 'meta' }, 'Live for Moazzams'),
+          h('span', { class: 'title' }, latest ? latest.version : 'Nothing published yet'),
+          latest ? h('span', { class: 'meta' }, (latest.note || 'No note') + ' · ' + when(latest.publishedAt) + (latest.by ? ' · ' + latest.by : '')) : null),
+        h('span', { class: 'grow' },
+          h('span', { class: 'meta' }, 'Newest display code (master)'),
+          du.head ? h('span', { class: 'title' }, du.head.message) : h('span', { class: 'title' }, '—'),
+          du.head ? h('span', { class: 'meta' }, du.head.commit + ' · ' + when(du.head.at)) : h('span', { class: 'meta' }, du.github)),
+        h('span', { class: 'pill' + (upToDate ? ' ok' : '') }, upToDate ? 'Already published' : (latest ? 'New code not published' : 'Not published'))),
+      du.github !== 'ok' ? h('p', { class: 'alert', role: 'alert' }, du.github + '. Check the GH_DISPLAY_TOKEN secret.') : null,
+      upToDate ? h('p', { class: 'meta', style: 'margin:0' }, 'The newest code is already live. Merge a new display feature into master first.') : null,
+      note, btn);
+
+    const runIcon = (r) => r.status !== 'completed' ? h('span', { class: 'pill' }, 'Building') :
+      r.conclusion === 'success' ? h('span', { class: 'pill ok' }, 'Published') : h('span', { class: 'pill no' }, 'Failed');
+    const runsCard = du.runs.length ? h('section', { class: 'card' },
+      h('h2', { style: 'margin:0;font-size:18px' }, 'Recent builds'),
+      du.runs.map((r) => h('div', { class: 'row' },
+        h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:14px' }, r.title), h('span', { class: 'meta' }, when(r.at))),
+        runIcon(r),
+        h('a', { class: 'meta', href: r.url, target: '_blank', rel: 'noopener' }, 'Details')))) : null;
+
+    const names = {};
+    (S.data ? S.data.masjids : []).forEach((m) => { names[m.id] = m.name; });
+    const stateText = (x) => x.status === 'done' ? ['Updated to ' + x.version, 'ok'] :
+      x.status === 'failed' ? ['Update failed, still on old version' + (x.message ? ': ' + x.message : ''), 'no'] :
+      x.downloaded ? ['Downloaded ' + x.downloaded + ', waiting for the next visit', ''] : ['Seen', ''];
+    const displays = du.displays.slice().sort((a, b) => (b.at || b.downloadedAt || 0) - (a.at || a.downloadedAt || 0));
+    const displaysCard = h('section', { class: 'card' },
+      h('h2', { style: 'margin:0;font-size:18px' }, 'Masjid displays'),
+      h('p', { class: 'meta', style: 'margin:0' }, 'What the Moazzam apps reported. Displays are offline, so news arrives when the Moazzam is back on the internet.'),
+      displays.length ? displays.map((x) => {
+        const [t, cls] = stateText(x);
+        return h('div', { class: 'row' },
+          h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, names[x.mosqueId] || x.username),
+            h('span', { class: 'meta' }, 'Login ' + x.username + ' · ' + when(x.at || x.downloadedAt))),
+          h('span', { class: 'pill' + (cls ? ' ' + cls : '') }, t));
+      }) : h('p', { class: 'meta', style: 'margin:0' }, 'No display has reported yet.'));
+
+    const versionsCard = du.versions.length ? h('section', { class: 'card' },
+      h('h2', { style: 'margin:0;font-size:18px' }, 'Published versions'),
+      du.versions.map((v, i) => h('div', { class: 'row' },
+        h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, v.version + (i === 0 ? ' (live)' : '')),
+          h('span', { class: 'meta' }, (v.note || 'No note') + ' · ' + when(v.publishedAt) + (v.by ? ' · ' + v.by : '') + ' · ' + kb(v.size)))))) : null;
+
+    return [head, publishCard, runsCard, displaysCard, versionsCard];
   }
 
   // ---- Account deletions (requested by Moazzams from the app)
