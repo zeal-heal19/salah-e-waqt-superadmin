@@ -1957,16 +1957,31 @@
       x.status === 'failed' ? ['Update failed, still on old version' + (x.message ? ': ' + x.message : ''), 'no'] :
       x.downloaded ? ['Downloaded ' + x.downloaded + ', waiting for the next visit', ''] : ['Seen', ''];
     const displays = du.displays.slice().sort((a, b) => (b.at || b.downloadedAt || 0) - (a.at || a.downloadedAt || 0));
+    async function setDisplay(username, remove) {
+      if (remove && !confirm('Remove ' + username + ' from masjids with a display?\n\nIts Moazzam will stop getting display updates.')) return;
+      try {
+        await api('displayRegister', { username, remove: !!remove });
+        toast(remove ? 'Removed.' : 'Added. Its Moazzam can now get display updates.');
+        S.du = null; render();
+      } catch (e) { toast(e.message); }
+    }
+    const addInput = h('input', { type: 'text', placeholder: 'Masjid login, e.g. SW-MASJID-009', style: 'flex:1 1 220px;height:44px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,0.07);border:1px solid var(--line);color:inherit' });
+    const addRow = h('div', { class: 'row' }, addInput,
+      h('button', { class: 'btn btn-line', type: 'button', onclick: () => { const v = addInput.value.trim(); if (v) setDisplay(v, false); } }, 'Add masjid with a display'));
     const displaysCard = h('section', { class: 'card' },
       h('h2', { style: 'margin:0;font-size:18px' }, 'Masjid displays'),
-      h('p', { class: 'meta', style: 'margin:0' }, 'What the Moazzam apps reported. Displays are offline, so news arrives when the Moazzam is back on the internet.'),
+      h('p', { class: 'meta', style: 'margin:0' }, 'Only these masjids can download display updates. New displays are added when their card is written. Status comes from the Moazzam apps when they are back on the internet.'),
       displays.length ? displays.map((x) => {
-        const [t, cls] = stateText(x);
+        const [t, cls] = x.registered ? stateText(x) : ['Not allowed to download', 'no'];
         return h('div', { class: 'row' },
           h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, names[x.mosqueId] || x.username),
-            h('span', { class: 'meta' }, 'Login ' + x.username + ' · ' + when(x.at || x.downloadedAt))),
-          h('span', { class: 'pill' + (cls ? ' ' + cls : '') }, t));
-      }) : h('p', { class: 'meta', style: 'margin:0' }, 'No display has reported yet.'));
+            h('span', { class: 'meta' }, 'Login ' + x.username + ((x.at || x.downloadedAt) ? ' · ' + when(x.at || x.downloadedAt) : ''))),
+          h('span', { class: 'pill' + (cls ? ' ' + cls : '') }, t),
+          x.registered
+            ? h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px', onclick: () => setDisplay(x.username, true) }, 'Remove')
+            : h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px', onclick: () => setDisplay(x.username, false) }, 'Allow'));
+      }) : h('p', { class: 'meta', style: 'margin:0' }, 'No masjid with a display yet.'),
+      addRow);
 
     const versionsCard = du.versions.length ? h('section', { class: 'card' },
       h('h2', { style: 'margin:0;font-size:18px' }, 'Published versions'),
