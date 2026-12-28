@@ -1906,41 +1906,67 @@
     }
     if (S.du.error) return [head, h('div', { class: 'empty' }, S.du.error)];
     const du = S.du;
-    const latest = du.versions[0] || null;
+    const byVer = {};
+    du.versions.forEach((v) => { byVer[v.version] = v; });
+    const live = du.live || {};
+    const vnum = (v) => { const m = /-(\d+)$/.exec(String(v || '')); return m ? +m[1] : 0; };
+    const allV = live.all ? (byVer[live.all] || { version: live.all }) : null;
+    const testV = live.test && vnum(live.test) > vnum(live.all) ? (byVer[live.test] || { version: live.test }) : null;
+    const newest = testV || allV;
     const running = du.runs.find((r) => r.status !== 'completed');
     // Keep checking while a build runs
     clearTimeout(displaysView._t);
     if (running && route() === 'displays') displaysView._t = setTimeout(() => { if (route() === 'displays') { S.du = null; render(); } }, 15000);
 
-    const upToDate = !!(latest && latest.commit && du.head && du.head.sha && du.head.sha.startsWith(latest.commit));
+    const upToDate = !!(newest && newest.commit && du.head && du.head.sha && du.head.sha.startsWith(newest.commit));
+    const testers = du.displays.filter((x) => x.registered && x.test);
     const note = h('textarea', { rows: 2, maxlength: 200, placeholder: 'What changed? e.g. "Friday Jumu\'ah theme" (shown to you here, not to Moazzams)' });
-    const btn = h('button', { class: 'btn btn-gold', type: 'button', disabled: !!running }, icon(I.send), running ? 'Building…' : 'Publish newest display version');
-    btn.onclick = async () => {
+    async function publish(channel, btn) {
       if (!note.value.trim()) { toast('Write what changed first.'); note.focus(); return; }
-      if (!confirm('Publish the newest display code (master) to all masjid displays?\n\nMoazzams get the pop-up after their next cloud sync. A display that fails to start the new version goes back to the old one on its own.')) return;
+      const msg = channel === 'test'
+        ? 'Publish the newest display code (master) to TEST masjids only?\n\n' + (testers.length ? 'Test masjids: ' + testers.map((x) => x.username).join(', ') : 'No masjid is marked as Test yet.')
+        : 'Publish the newest display code (master) straight to EVERY masjid display, without testing first?';
+      if (!confirm(msg)) return;
       btn.disabled = true; btn.textContent = 'Starting…';
       try {
-        await api('displayPublish', { note: note.value.trim() });
+        await api('displayPublish', { note: note.value.trim(), channel });
         toast('Build started. It takes about 1 minute.');
         setTimeout(() => { S.du = null; render(); }, 4000);
-      } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = 'Publish newest display version'; }
-    };
+      } catch (e) { toast(e.message); S.du = null; render(); }
+    }
+    const btnTest = h('button', { class: 'btn btn-gold', type: 'button', disabled: !!running }, icon(I.send), running ? 'Building…' : 'Publish to test masjids');
+    btnTest.onclick = () => publish('test', btnTest);
+    const btnAll = h('button', { class: 'btn btn-line', type: 'button', disabled: !!running }, 'Publish straight to everyone');
+    btnAll.onclick = () => publish('all', btnAll);
+
+    async function promote() {
+      if (!confirm('Send ' + testV.version + ' to EVERY masjid display?\n\nThis is the exact file your test masjids have. Moazzams get the pop-up after their next cloud sync.')) return;
+      try { await api('displayPromote', { version: testV.version }); toast('Sent to everyone.'); }
+      catch (e) { toast(e.message); }
+      S.du = null; render();
+    }
+    const verLine = (label, v) => h('span', { class: 'grow' },
+      h('span', { class: 'meta' }, label),
+      h('span', { class: 'title' }, v ? v.version : 'Nothing yet'),
+      v && v.note !== undefined ? h('span', { class: 'meta' }, (v.note || 'No note') + ' · ' + when(v.publishedAt) + (v.by ? ' · ' + v.by : '')) : null);
 
     const publishCard = h('section', { class: 'card' },
       h('h2', { style: 'margin:0;font-size:18px' }, 'Publish'),
       h('div', { class: 'row' },
-        h('span', { class: 'grow' },
-          h('span', { class: 'meta' }, 'Live for Moazzams'),
-          h('span', { class: 'title' }, latest ? latest.version : 'Nothing published yet'),
-          latest ? h('span', { class: 'meta' }, (latest.note || 'No note') + ' · ' + when(latest.publishedAt) + (latest.by ? ' · ' + latest.by : '')) : null),
+        verLine('Everyone has', allV),
+        verLine('Test masjids have', testV || allV),
         h('span', { class: 'grow' },
           h('span', { class: 'meta' }, 'Newest display code (master)'),
           du.head ? h('span', { class: 'title' }, du.head.message) : h('span', { class: 'title' }, '—'),
-          du.head ? h('span', { class: 'meta' }, du.head.commit + ' · ' + when(du.head.at)) : h('span', { class: 'meta' }, du.github)),
-        h('span', { class: 'pill' + (upToDate ? ' ok' : '') }, upToDate ? 'Already published' : (latest ? 'New code not published' : 'Not published'))),
+          du.head ? h('span', { class: 'meta' }, du.head.commit + ' · ' + when(du.head.at)) : h('span', { class: 'meta' }, du.github))),
+      testV ? h('div', { class: 'row', style: 'padding:12px;border-radius:12px;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.35)' },
+        h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, testV.version + ' is with test masjids only'),
+          h('span', { class: 'meta' }, 'Check it on the test display. When it looks right, send the same file to everyone.')),
+        h('button', { class: 'btn btn-gold', type: 'button', onclick: promote }, 'Send to everyone')) : null,
       du.github !== 'ok' ? h('p', { class: 'alert', role: 'alert' }, du.github + '. Check the GH_DISPLAY_TOKEN secret.') : null,
-      upToDate ? h('p', { class: 'meta', style: 'margin:0' }, 'The newest code is already live. Merge a new display feature into master first.') : null,
-      note, btn);
+      upToDate ? h('p', { class: 'meta', style: 'margin:0' }, 'The newest code is already published. Merge a new display feature into master first.') : null,
+      testers.length ? null : h('p', { class: 'meta', style: 'margin:0' }, 'No test masjid yet: press "Make test" on your test display below.'),
+      note, h('div', { class: 'row' }, btnTest, btnAll));
 
     const runIcon = (r) => r.status !== 'completed' ? h('span', { class: 'pill' }, 'Building') :
       r.conclusion === 'success' ? h('span', { class: 'pill ok' }, 'Published') : h('span', { class: 'pill no' }, 'Failed');
@@ -1965,6 +1991,11 @@
         S.du = null; render();
       } catch (e) { toast(e.message); }
     }
+    async function setTest(username, test) {
+      try { await api('displayRegister', { username, test }); toast(test ? username + ' now gets test versions first.' : username + ' now gets only versions sent to everyone.'); }
+      catch (e) { toast(e.message); }
+      S.du = null; render();
+    }
     const addInput = h('input', { type: 'text', placeholder: 'Masjid login, e.g. SW-MASJID-009', style: 'flex:1 1 220px;height:44px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,0.07);border:1px solid var(--line);color:inherit' });
     const addRow = h('div', { class: 'row' }, addInput,
       h('button', { class: 'btn btn-line', type: 'button', onclick: () => { const v = addInput.value.trim(); if (v) setDisplay(v, false); } }, 'Add masjid with a display'));
@@ -1977,6 +2008,8 @@
           h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, names[x.mosqueId] || x.username),
             h('span', { class: 'meta' }, 'Login ' + x.username + ((x.at || x.downloadedAt) ? ' · ' + when(x.at || x.downloadedAt) : ''))),
           h('span', { class: 'pill' + (cls ? ' ' + cls : '') }, t),
+          x.registered && x.test ? h('span', { class: 'pill' }, 'Test') : null,
+          x.registered ? h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px', onclick: () => setTest(x.username, !x.test) }, x.test ? 'Not test' : 'Make test') : null,
           x.registered
             ? h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px', onclick: () => setDisplay(x.username, true) }, 'Remove')
             : h('button', { class: 'btn btn-line', type: 'button', style: 'height:36px', onclick: () => setDisplay(x.username, false) }, 'Allow'));
@@ -1986,7 +2019,7 @@
     const versionsCard = du.versions.length ? h('section', { class: 'card' },
       h('h2', { style: 'margin:0;font-size:18px' }, 'Published versions'),
       du.versions.map((v, i) => h('div', { class: 'row' },
-        h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, v.version + (i === 0 ? ' (live)' : '')),
+        h('span', { class: 'grow' }, h('span', { class: 'title', style: 'font-size:15px' }, v.version + (v.version === live.all ? ' (everyone)' : v.version === live.test && vnum(live.test) > vnum(live.all) ? ' (test masjids)' : '') + (v.channel === 'test' ? ' · test' : '')),
           h('span', { class: 'meta' }, (v.note || 'No note') + ' · ' + when(v.publishedAt) + (v.by ? ' · ' + v.by : '') + ' · ' + kb(v.size)))))) : null;
 
     return [head, publishCard, runsCard, displaysCard, versionsCard];
