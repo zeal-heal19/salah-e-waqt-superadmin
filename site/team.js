@@ -17,6 +17,7 @@
     tab: 'pending',
     open: null, // masjid id whose page is open
     approving: null, // registration being approved
+    editing: null, // {id, shortName, place} while the name sheet is open
     checks: [false, false, false],
     welcome: null, // {id, phone, message} after approving
     drafts: {}, // 'id/kind' -> {base64, preview, lat, lng, geoNote}
@@ -57,6 +58,7 @@
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path>',
     wa: '<path d="M21 12a9 9 0 0 1-13.2 8L3 21l1.1-4.6A9 9 0 1 1 21 12z"></path>',
     rupee: '<path d="M7 5h10M7 9h10M7 5c6 0 6 8 0 8l7 7"></path>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path>',
   };
   function toast(text) {
     const t = document.getElementById('toast');
@@ -254,7 +256,8 @@
     }
     const open = S.open && d.masjids.find((m) => m.id === S.open);
     const page = open ? masjidPage(open) : homePage(d);
-    return h('div', null, page, S.approving ? approveSheet(S.approving) : null, S.welcome ? welcomeSheet(S.welcome) : null);
+    return h('div', null, page, S.approving ? approveSheet(S.approving) : null, S.welcome ? welcomeSheet(S.welcome) : null,
+      S.editing ? nameSheet(S.editing) : null);
   }
 
   function homePage(d) {
@@ -332,6 +335,12 @@
           try { const out = await api('welcome', { id: m.id }); S.welcome = { id: m.id, phone: out.phone, message: out.message }; } catch (e) { toast(e.message); }
           S.busy = null; render();
         } }, icon(I.wa), m.welcomeSent ? 'Send again' : 'Send welcome on WhatsApp'));
+    const nameCard = h('div', { class: 'card' },
+      h('span', { class: 'name' }, 'Masjid name and address'),
+      h('span', { class: 'meta' }, h('b', { style: 'color:#fff' }, m.name), m.place ? ' · ' + m.place : ''),
+      m.stage === 'paid' ? h('span', { class: 'small' }, 'Paid masjids can only be changed by the super admin.')
+        : h('button', { class: 'btn btn-line', type: 'button', disabled: S.busy === 'name', onclick: () => openName(m) },
+          icon(I.edit), S.busy === 'name' ? 'Opening…' : 'Change name or address'));
     const poster = h('div', { class: 'card' },
       h('span', { class: 'name' }, 'QR poster for this masjid'),
       h('span', { class: 'meta' }, 'Tap to save the PNG on your phone. Print it on A4 and stick it on the masjid wall.'),
@@ -343,8 +352,8 @@
     const review = m.stage === 'review' ? h('div', { class: 'card ok', style: 'color:var(--green-text);font-size:13.5px' },
       'Both photos uploaded. The super admin will check them and pay you. Then it moves to Completed.') : null;
     const locked = m.stage === 'paid';
-    if (m.markedDone) return h('div', { class: 'wrap' }, top, approved, paid, welcome, poster);
-    return h('div', { class: 'wrap' }, top, approved, sentBack, paid, review, welcome, poster,
+    if (m.markedDone) return h('div', { class: 'wrap' }, top, approved, paid, nameCard, welcome, poster);
+    return h('div', { class: 'wrap' }, top, approved, sentBack, paid, review, nameCard, welcome, poster,
       photoStep(m, 'masjid', 1, 'Masjid photo', 'A clear photo of the front of the masjid, with its name board if there is one. Keep the masjid in the middle. It shows in the app after the super admin checks it.', false, locked),
       photoStep(m, 'poster', 2, 'Photo of the QR poster on the wall', 'After you stick the poster, take a photo where the poster and the masjid wall are both visible.', !m.masjidPhoto, locked),
       h('div', { class: 'card', style: 'flex-direction:row;align-items:center;border-style:dashed' },
@@ -455,6 +464,44 @@
             S.busy = null; render();
           } }, S.busy === 'approve' ? 'Approving…' : 'Approve and create login'),
         h('button', { class: 'btn btn-text', type: 'button', disabled: !!S.busy, onclick: close }, 'Not now')));
+  }
+
+  async function openName(m) {
+    if (S.busy) return;
+    S.busy = 'name'; render();
+    try {
+      const out = await api('nameInfo', { id: m.id });
+      S.editing = { id: m.id, shortName: out.shortName || '', place: out.place || '' };
+    } catch (e) { toast(e.message); }
+    S.busy = null; render();
+  }
+
+  // Fix the masjid's name or address. The app, search and the QR poster use the new name.
+  function nameSheet(ed) {
+    const close = () => { if (!S.busy) { S.editing = null; render(); } };
+    const name = h('input', { id: 'nm', value: ed.shortName, maxlength: 80, autocomplete: 'off', placeholder: 'e.g. Masjid E Noor',
+      oninput: (e) => { ed.shortName = e.target.value; } });
+    const place = h('input', { id: 'pl', value: ed.place, maxlength: 150, autocomplete: 'off', placeholder: 'e.g. Mahendra Nagar, Nagpur, Maharashtra',
+      oninput: (e) => { ed.place = e.target.value; } });
+    return h('div', { class: 'sheet-bg', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
+      h('div', { class: 'sheet', role: 'dialog', 'aria-label': 'Change name or address' },
+        h('span', { class: 'title' }, 'Change name or address'),
+        h('span', { class: 'meta' }, 'Write it the way it is on the masjid board. It changes in the app, in search and on the QR poster.'),
+        h('div', { class: 'field' }, h('label', { for: 'nm' }, 'Masjid name (no comma)'), name),
+        h('div', { class: 'field' }, h('label', { for: 'pl' }, 'Area, city, state'), place),
+        ed.error ? h('p', { class: 'alert', role: 'alert' }, ed.error) : null,
+        h('button', { class: 'btn btn-gold', type: 'button', style: 'min-height:52px', disabled: !!S.busy,
+          onclick: async () => {
+            S.busy = 'save-name'; ed.error = null; render();
+            try {
+              await api('rename', { id: ed.id, name: ed.shortName, place: ed.place });
+              S.editing = null;
+              toast('Saved. Download the poster again to get the new name.');
+              await load(true);
+            } catch (e) { ed.error = e.message; }
+            S.busy = null; render();
+          } }, S.busy === 'save-name' ? 'Saving…' : 'Save'),
+        h('button', { class: 'btn btn-text', type: 'button', disabled: !!S.busy, onclick: close }, 'Cancel')));
   }
 
   function welcomeSheet(w) {
