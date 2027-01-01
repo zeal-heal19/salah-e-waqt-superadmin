@@ -22,6 +22,7 @@
     results: {}, // registration id -> {kind, username, phone, message}
     promo: newPromo(),
     dashFilter: 'attention', // masjid dashboard filter
+    instaFilter: 'any', // masjid dashboard: any | posted | not (Instagram)
     dashSort: 'updated', // 'updated' (longest without an update first) or 'followers' (most first)
     dashMap: false, // followers map open on the dashboard
     openMasjid: null, // masjid id whose details panel is open
@@ -515,13 +516,21 @@
         document.querySelectorAll('#dash-rows tr').forEach((tr) => { tr.hidden = !!q && !tr.dataset.s.includes(q); });
       },
     });
-    const tools = h('div', { class: 'dtools' }, tabs, h('label', { class: 'dsearch' }, icon(I.search), search));
-    const shown = all.filter(({ m, hl }) => f === 'all' || (!m.isTest && ((f === 'attention' && hl.kind !== 'green') || (f === 'green' && hl.kind === 'green') || (f === 'never' && hl.kind === 'never'))));
+    const igN = realAll.filter((x) => x.m.insta).length;
+    const igCounts = { any: realAll.length, posted: igN, not: realAll.length - igN };
+    const igTabs = h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Filter by Instagram' },
+      [['any', 'Instagram: any'], ['posted', 'Posted'], ['not', 'Not posted']].map(([k, label]) =>
+        h('button', { type: 'button', role: 'tab', 'aria-selected': S.instaFilter === k ? 'true' : 'false',
+          onclick: () => { S.instaFilter = k; if (k !== 'any') S.dashFilter = 'all'; render(); } }, label + ' · ' + igCounts[k])));
+    const tools = h('div', { class: 'dtools' }, h('div', { class: 'dtabs' }, tabs, igTabs), h('label', { class: 'dsearch' }, icon(I.search), search));
+    const igOk = (m) => S.instaFilter === 'any' || (S.instaFilter === 'posted' ? !!m.insta : !m.insta);
+    const shown = all.filter(({ m, hl }) => igOk(m) && (f === 'all' || (!m.isTest && ((f === 'attention' && hl.kind !== 'green') || (f === 'green' && hl.kind === 'green') || (f === 'never' && hl.kind === 'never')))));
     const rows = shown.map(({ m, hl }) => {
       const tel = telLink(m.phone);
       return h('tr', { class: 'k-' + hl.kind, 'data-s': [m.name, m.area, m.id, m.phone, m.pincode].join(' ').toLowerCase() },
         h('td', null, h('button', { type: 'button', class: 'mname', 'data-open': m.id, onclick: () => openMasjid(m.id) }, m.name),
           m.isTest ? h('span', { class: 'testpill' }, 'TEST') : null,
+          m.insta ? h('span', { class: 'igpill', title: instaText(m.insta) }, 'Instagram') : null,
           h('small', null, [m.area, m.id].filter(Boolean).join(' · '))),
         h('td', null, h('span', { class: 'chip k-' + hl.kind }, h('i'), agoText(hl)), h('small', null, KIND_TEXT[hl.kind])),
         h('td', { class: 'n' }, m.total.toLocaleString('en-IN'), h('small', null, m.activeWeek.toLocaleString('en-IN') + ' this week')),
@@ -743,7 +752,12 @@
       h('section', { class: 'mp-card' },
         h('span', { class: 'lbl' }, 'Instagram post'),
         h('p', { class: 'meta', style: 'margin:0' }, '4 slides with this masjid\'s name, area and timings, and a ready caption. Post straight to @salahewaqt, or download or share them.'),
-        h('a', { class: 'btn btn-gold', href: 'insta.html?m=' + encodeURIComponent(m.id), target: '_blank', rel: 'noopener' }, 'Open Instagram post')),
+        h('p', { class: 'meta', style: 'margin:0' }, h('b', null, m.insta ? instaText(m.insta) : 'Not posted on Instagram yet.'),
+          m.insta && m.insta.link ? [' ', h('a', { href: m.insta.link, target: '_blank', rel: 'noopener' }, 'See the post')] : null),
+        h('div', { class: 'mp-two' },
+          h('a', { class: 'btn btn-gold', href: 'insta.html?m=' + encodeURIComponent(m.id), target: '_blank', rel: 'noopener' }, 'Open Instagram post'),
+          !m.insta ? h('button', { class: 'btn btn-line', type: 'button', disabled: S.igBusy === m.id, onclick: () => markInsta(m, true) }, 'Mark as posted') :
+          m.insta.manual ? h('button', { class: 'btn btn-line', type: 'button', disabled: S.igBusy === m.id, onclick: () => markInsta(m, false) }, 'Mark as not posted') : null)),
       h('section', { class: 'mp-sec' },
         h('span', { class: 'lbl' }, 'Current timings in the app'),
         h('div', { class: 'tt head' }, h('span', null, 'Prayer'), h('span', null, 'Azan'), h('span', null, 'Jamat')),
@@ -784,6 +798,23 @@
           busy ? 'Uploading…' : m.imageUrl ? 'Change photo' : 'Upload photo'),
         m.imageUrl ? h('button', { class: 'btn btn-line', type: 'button', disabled: busy,
           onclick: () => { if (confirm('Remove the photo of ' + m.name + '?\n\nSearch will show the gold masjid icon again.')) savePhoto(m, null); } }, 'Remove') : null));
+  }
+
+  function instaText(x) {
+    const d = x.at ? new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    return (x.manual ? 'Marked as posted on Instagram' : 'Posted on Instagram from here') + (d ? ' on ' + d : '') + '.';
+  }
+
+  // For masjids posted by hand on Instagram (not with the Post button).
+  async function markInsta(m, posted) {
+    if (!posted && !confirm('Mark ' + m.name + ' as NOT posted on Instagram?')) return;
+    S.igBusy = m.id; render();
+    try {
+      await api('instaMark', { mosqueId: m.id, posted });
+      m.insta = posted ? { at: Date.now(), manual: true, link: '' } : null;
+      toast(posted ? 'Marked as posted on Instagram.' : 'Marked as not posted.');
+    } catch (e) { toast(e.message); }
+    S.igBusy = null; render();
   }
 
   async function savePhoto(m, img) {

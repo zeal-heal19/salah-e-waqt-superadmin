@@ -301,6 +301,8 @@ input.sr-only:focus-visible + .drop, .field:focus-within .drop { outline: 2px so
 .plink .meta { overflow-wrap: anywhere; }
 
 /* Test masjid tag */
+.dtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.igpill { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(193,53,132,0.22); color: #F3B6D8; font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; vertical-align: middle; }
 .testpill { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; background: rgba(255,255,255,0.14); color: rgba(255,255,255,0.85); font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; vertical-align: middle; }
 
 /* home */
